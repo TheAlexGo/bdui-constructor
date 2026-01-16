@@ -1,11 +1,8 @@
-import { BDUIRenderer } from '@ok/bdui-renderer'
-import { tree } from '@/example.ts'
+import BuilderPage from '@/pages/BuilderPage/BuilderPage'
 
 function App() {
   return (
-    <div>
-      <BDUIRenderer {...tree} />
-    </div>
+    <BuilderPage />
   )
 }
 
