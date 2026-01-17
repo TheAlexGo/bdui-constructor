@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import type { VariantProps } from 'class-variance-authority'
 import { Slot } from '@radix-ui/react-slot'
 import { cva } from 'class-variance-authority'
@@ -90,6 +91,7 @@ function Button({
   className,
   variant = 'default',
   size = 'default',
+  type = 'button',
   asChild = false,
   ...props
 }: ButtonProps) {
@@ -101,6 +103,7 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      type={type}
       {...props}
     />
   )

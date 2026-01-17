@@ -138,6 +138,10 @@ export interface BuilderTemplateNode {
    */
   type: BuilderComponentType
   /**
+   * Идентификатор узла, используемый для привязки в entries.
+   */
+  id?: string
+  /**
    * Дочерние элементы, если компонент является контейнером.
    */
   items?: BuilderTemplateNode[]
@@ -161,6 +165,24 @@ export interface BuilderSerializedTree {
   entries: BuilderEntry[]
   /**
    * Переменные, доступные в шаблонах (пока не используются, но сохраняются).
+   */
+  variables: Record<string, Var>
+}
+
+/**
+ * Полное состояние конструктора для сериализации и восстановления.
+ */
+export interface BuilderState {
+  /**
+   * Набор шаблонов с деревьями узлов.
+   */
+  templates: Record<string, BuilderNode>
+  /**
+   * Список входных точек рендера.
+   */
+  entries: BuilderEntry[]
+  /**
+   * Переменные, доступные в шаблонах.
    */
   variables: Record<string, Var>
 }

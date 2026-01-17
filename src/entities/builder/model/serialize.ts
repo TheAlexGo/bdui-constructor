@@ -1,6 +1,8 @@
 import type {
+  BuilderEntry,
   BuilderNode,
   BuilderSerializedTree,
+  BuilderState,
   BuilderTemplateNode,
 } from './types'
 
@@ -8,10 +10,11 @@ import type {
  * Удаляет внутренние поля из узла перед сериализацией.
  */
 export function stripInternalFields(node: BuilderNode): BuilderTemplateNode {
-  const { id: _id, type, items, ...rest } = node
+  const { id, type, items, ...rest } = node
   const nextItems = items?.map(stripInternalFields)
 
   return {
+    id,
     type,
     ...(nextItems ? { items: nextItems } : {}),
     ...rest,
@@ -21,17 +24,17 @@ export function stripInternalFields(node: BuilderNode): BuilderTemplateNode {
 /**
  * Преобразует дерево конструктора в JSON-структуру BDUI.
  */
-export function buildSerializedTree(root: BuilderNode): BuilderSerializedTree {
+export function buildSerializedTree(
+  templates: Record<string, BuilderNode>,
+  entries: BuilderEntry[],
+  variables: BuilderState['variables'] = {},
+): BuilderSerializedTree {
   return {
-    templates: {
-      root: stripInternalFields(root),
-    },
-    entries: [
-      {
-        template_name: 'root',
-      },
-    ],
-    variables: {},
+    templates: Object.fromEntries(
+      Object.entries(templates).map(([name, root]) => [name, stripInternalFields(root)]),
+    ),
+    entries,
+    variables,
   }
 }
 
@@ -39,10 +42,10 @@ export function buildSerializedTree(root: BuilderNode): BuilderSerializedTree {
  * Создает дерево конструктора из сериализованного шаблона.
  */
 export function hydrateTreeFromTemplate(template: BuilderTemplateNode, createId: () => string): BuilderNode {
-  const { items, type, ...rest } = template
+  const { items, type, id, ...rest } = template
 
   return {
-    id: createId(),
+    id: id ?? createId(),
     type,
     ...(items ? { items: items.map(item => hydrateTreeFromTemplate(item, createId)) } : {}),
     ...rest,
@@ -50,18 +53,21 @@ export function hydrateTreeFromTemplate(template: BuilderTemplateNode, createId:
 }
 
 /**
- * Восстанавливает дерево конструктора из JSON-структуры BDUI.
+ * Восстанавливает состояние конструктора из JSON-структуры BDUI.
  */
-export function hydrateTreeFromSerialized(data: BuilderSerializedTree, createId: () => string): BuilderNode | null {
-  const entry = data.entries?.[0]
-  if (!entry) {
+export function hydrateStateFromSerialized(data: BuilderSerializedTree, createId: () => string): BuilderState | null {
+  const templateEntries = Object.entries(data.templates ?? {})
+  if (templateEntries.length === 0) {
     return null
   }
 
-  const template = data.templates?.[entry.template_name]
-  if (!template) {
-    return null
-  }
+  const templates = Object.fromEntries(
+    templateEntries.map(([name, template]) => [name, hydrateTreeFromTemplate(template, createId)]),
+  )
 
-  return hydrateTreeFromTemplate(template, createId)
+  return {
+    templates,
+    entries: data.entries ?? [],
+    variables: data.variables ?? {},
+  }
 }

@@ -7,7 +7,7 @@ import type {
   Modifier,
   UniqueIdentifier,
 } from '@dnd-kit/core'
-import type { FlattenedItem, SensorContext, TreeItem, TreeItems } from './types.ts'
+import type { FlattenedItem, SensorContext, TreeItems, TreeItem as TreeItemType } from './types.ts'
 import {
   closestCenter,
   defaultDropAnimation,
@@ -25,7 +25,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { builderComponentsByType } from '@/entities/builder'
-import { SortableTreeItem } from './components'
+import { SortableTreeItem, TreeItem } from './components'
 import { sortableTreeKeyboardCoordinates } from './keyboardCoordinates.ts'
 import {
   flattenTree,
@@ -74,7 +74,7 @@ interface Props {
   /**
    * Корневой узел дерева для сортировки.
    */
-  tree: TreeItem
+  tree: TreeItemType
   /**
    * Идентификатор выбранного узла.
    */
@@ -111,6 +111,10 @@ interface Props {
    * Коллбек перемещения узла между контейнерами.
    */
   onSwap?: (fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => void
+  /**
+   * Разрешает перетаскивание и изменение структуры.
+   */
+  draggable?: boolean
 }
 
 export function SortableTree({
@@ -118,12 +122,13 @@ export function SortableTree({
   selectedId,
   collapsible,
   indicator = false,
-  indentationWidth = 50,
+  indentationWidth = 16,
   removable,
   onSelect,
   onRemove,
   onCollapse,
   onSwap,
+  draggable = true,
 }: Props) {
   const items = useMemo<TreeItems>(() => [tree], [tree])
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null)
@@ -184,6 +189,36 @@ export function SortableTree({
     }
   }, [flattenedItems, offsetLeft])
 
+  if (!draggable) {
+    return (
+      <>
+        {flattenedItems.map(({ id, title, items, collapsed, depth, type }) => {
+          const meta = builderComponentsByType[type] ?? { title: 'Unknown' }
+          return (
+            <TreeItem
+              key={id}
+              title={title}
+              description={meta.title}
+              selected={selectedId !== undefined && id.toString() === selectedId}
+              depth={depth}
+              indentationWidth={indentationWidth}
+              collapsed={Boolean(collapsed && items.length)}
+              onSelect={() => {
+                onSelect?.(id.toString())
+              }}
+              onCollapse={
+                collapsible && items.length
+                  ? () => onCollapse?.(id.toString())
+                  : undefined
+              }
+              onRemove={removable ? () => onRemove?.(id.toString()) : undefined}
+            />
+          )
+        })}
+      </>
+    )
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -197,7 +232,7 @@ export function SortableTree({
     >
       <SortableContext items={sortedIds} strategy={verticalListSortingStrategy}>
         {flattenedItems.map(({ id, title, items, collapsed, depth, type }) => {
-          const meta = builderComponentsByType[type]
+          const meta = builderComponentsByType[type] ?? { title: 'Unknown' }
           return (
             <SortableTreeItem
               key={id}
@@ -234,7 +269,7 @@ export function SortableTree({
                     clone
                     childCount={getChildCount(items, activeId) + 1}
                     title={activeItem.title}
-                    description={builderComponentsByType[activeItem.type].title}
+                    description={(builderComponentsByType[activeItem.type] ?? { title: 'Unknown' }).title}
                     indentationWidth={indentationWidth}
                   />
                 )

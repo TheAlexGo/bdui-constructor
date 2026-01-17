@@ -107,6 +107,11 @@ export function updateNodeById(root: BuilderNode, nodeId: string, updater: (node
  */
 export function appendChildNode(root: BuilderNode, parentId: string, child: BuilderNode): BuilderNode {
   return updateNodeById(root, parentId, (node) => {
+    const meta = builderComponentsByType[node.type]
+    if (!meta?.isContainer) {
+      return node
+    }
+
     return {
       ...node,
       items: [...(node.items ?? []), child],

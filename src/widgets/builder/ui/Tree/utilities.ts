@@ -3,7 +3,11 @@ import type { FlattenedItem, TreeItem, TreeItems } from './types.ts'
 
 import { arrayMove } from '@dnd-kit/sortable'
 
-export const iOS = /iPad|iPhone|iPod/.test(navigator.platform)
+const platform = typeof navigator !== 'undefined'
+  ? ((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? navigator.userAgent ?? 'unknown')
+  : 'unknown'
+
+export const iOS = /iPad|iPhone|iPod/.test(platform)
 
 function getDragDepth(offset: number, indentationWidth: number) {
   return Math.round(offset / indentationWidth)
@@ -18,6 +22,15 @@ export function getProjection(
 ) {
   const overItemIndex = items.findIndex(({ id }) => id === overId)
   const activeItemIndex = items.findIndex(({ id }) => id === activeId)
+  if (activeItemIndex === -1 || overItemIndex === -1) {
+    return {
+      depth: 0,
+      maxDepth: 0,
+      minDepth: 0,
+      parentId: null,
+    }
+  }
+
   const activeItem = items[activeItemIndex]
   const newItems = arrayMove(items, activeItemIndex, overItemIndex)
   const previousItem = newItems[overItemIndex - 1]
@@ -104,7 +117,7 @@ export function buildTree(flattenedItems: FlattenedItem[]): TreeItems {
   for (const item of items) {
     const { id, items: itemChildren, type } = item
     const parentId = item.parentId ?? root.id
-    const parent = nodes[parentId] ?? findItem(items, parentId)
+    const parent = nodes[parentId] ?? findItem(items, parentId) ?? root
 
     nodes[id] = { id, items: itemChildren, type, title: item.title }
     parent.items.push(item)
@@ -140,8 +153,8 @@ export function findItemDeep(
   return undefined
 }
 
-export function removeItem(items: TreeItems, id: UniqueIdentifier) {
-  const newItems = []
+export function removeItem(items: TreeItems, id: UniqueIdentifier): TreeItems {
+  const newItems: TreeItems = []
 
   for (const item of items) {
     if (item.id === id) {
@@ -149,7 +162,10 @@ export function removeItem(items: TreeItems, id: UniqueIdentifier) {
     }
 
     if (item.items.length) {
-      item.items = removeItem(item.items, id)
+      const nextItems: TreeItems = removeItem(item.items, id)
+      const shouldReplace = nextItems !== item.items
+      newItems.push(shouldReplace ? { ...item, items: nextItems } : item)
+      continue
     }
 
     newItems.push(item)

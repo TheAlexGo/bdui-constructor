@@ -43,18 +43,46 @@
   min-width: 0;
   overflow: hidden;
   flex: 1 1 auto;
+  gap: 16px;
+  height: 100%;
+}
+
+.leftTabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  gap: 12px;
+}
+
+.tabContent {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.entriesLayout {
+  display: grid;
+  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  height: 100%;
 }
 
 .mainPanels {
   flex: 1;
   min-width: 0;
   min-height: 0;
+  height: 100%;
 }
 
 .resizablePanel {
   min-width: 0;
   min-height: 0;
   display: flex;
+  height: 100%;
 }
 
 .resizeHandle {
@@ -72,9 +100,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  width: 360px;
-  min-width: 320px;
   flex: 0 0 auto;
+  height: 100%;
 }
 
 .jsonSheet {
@@ -92,6 +119,17 @@
 
 .panelFill {
   height: 100%;
+  min-height: 0;
+}
+
+.treePanel {
+  min-height: 0;
+  height: 100%;
+}
+
+.entriesPanel {
+  min-height: 0;
+  height: 100%;
 }
 
 .panelHeader {
@@ -103,6 +141,36 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.panelHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.templateRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.templateSelect {
+  flex: 1;
+  min-width: 0;
+}
+
+.templateForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.templateLabel {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .panelContent {
@@ -313,6 +381,17 @@
   gap: 16px;
 }
 
+.inspectorHint {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+  padding: 8px 0 0;
+}
+
+.inspectorTab {
+  margin-top: 12px;
+}
+
+
 .field {
   display: flex;
   flex-direction: column;
@@ -372,6 +451,101 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.entriesActions {
+  display: flex;
+  gap: 8px;
+}
+
+.entriesList {
+  height: 100%;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(248, 250, 252, 0.7);
+}
+
+.entriesScroll {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.entriesListInner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.entryItem {
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.entryItemActive {
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid rgba(129, 140, 248, 0.6);
+  padding: 8px 10px;
+  background: rgba(224, 231, 255, 0.7);
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.entryItem:active,
+.entryItemActive:active {
+  cursor: grabbing;
+}
+
+.entryTitle {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.entryContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.entryMeta {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.entriesField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.entriesLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.entriesHint {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.entriesEmpty {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+  padding: 12px;
+}
+
 .loadTextarea {
   min-height: 180px;
 }
@@ -405,10 +579,5 @@
 
   .resizeHandle {
     display: none;
-  }
-
-  .rightColumn {
-    width: 100%;
-    min-width: 0;
   }
 }

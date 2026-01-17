@@ -37,6 +37,14 @@ interface TreeExplorerProps {
    * Коллбек добавления компонента в дерево.
    */
   onAdd: (type: BuilderComponentType) => void
+  /**
+   * Имя шаблона, показываемого в структуре.
+   */
+  activeTemplateName: string
+  /**
+   * Режим панели структуры.
+   */
+  mode: 'template' | 'entry'
 }
 
 /**
@@ -65,15 +73,37 @@ export function TreeExplorer({
   onRemove,
   onCollapse,
   onAdd,
+  activeTemplateName,
+  mode,
 }: TreeExplorerProps) {
+  const isTemplateMode = mode === 'template'
+  const hasHeaderActions = isTemplateMode
+
   return (
-    <Card className={`${styles.panel} ${styles.panelFill}`}>
+    <Card className={`${styles.panel} ${styles.panelFill} ${styles.treePanel}`}>
       <CardHeader className={styles.panelHeader}>
         <div className={styles.panelHeaderRow}>
           <CardTitle>Структура</CardTitle>
-          <RegistryPalette onAdd={onAdd} />
+          {hasHeaderActions && (
+            <div className={styles.panelHeaderActions}>
+              <RegistryPalette onAdd={onAdd} />
+            </div>
+          )}
         </div>
-        <CardDescription>Выберите элемент для редактирования или перестановки.</CardDescription>
+        {!isTemplateMode && (
+          <div className={styles.templateRow}>
+            <div className={styles.entriesHint}>
+              Шаблон entry:
+              {' '}
+              {activeTemplateName || 'не выбран'}
+            </div>
+          </div>
+        )}
+        <CardDescription>
+          {isTemplateMode
+            ? 'Выберите элемент для редактирования или перестановки.'
+            : 'Выберите элемент, чтобы задать значения для entry.'}
+        </CardDescription>
       </CardHeader>
       <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
         <ScrollArea className={styles.treeScroll}>
@@ -81,13 +111,14 @@ export function TreeExplorer({
             <SortableTree
               tree={convertItems(root)}
               collapsible
-              indicator
-              removable
+              indicator={isTemplateMode}
+              removable={isTemplateMode}
+              draggable={isTemplateMode}
               selectedId={selectedId}
               onSelect={onSelect}
-              onRemove={onRemove}
+              onRemove={isTemplateMode ? onRemove : undefined}
               onCollapse={onCollapse}
-              onSwap={onSwap}
+              onSwap={isTemplateMode ? onSwap : undefined}
             />
           </div>
           <ScrollBar orientation="horizontal" />

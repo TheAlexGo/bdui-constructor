@@ -28,6 +28,14 @@ export interface Props extends Omit<HTMLAttributes<HTMLLIElement>, 'id'> {
 
 export function TreeItem({ ref, childCount, clone, depth, disableSelection, disableInteraction, ghost, handleProps, indentationWidth, indicator, selected, onSelect, collapsed, onCollapse, onRemove, style, title, description, wrapperRef, ...props }: Props & { ref?: React.Ref<HTMLDivElement | null> }) {
   const depthSpacing = indentationWidth * depth
+
+  /**
+   * Останавливает всплытие, чтобы удаление не выбирало элемент.
+   */
+  const handleRemoveClick = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    onRemove?.()
+  }
   return (
     <li
       className={classNames(
@@ -73,7 +81,8 @@ export function TreeItem({ ref, childCount, clone, depth, disableSelection, disa
             type="button"
             variant="ghost"
             size="icon"
-            onClick={onRemove}
+            onPointerDown={event => event.stopPropagation()}
+            onClick={handleRemoveClick}
           >
             <Trash2 className="size-4" />
           </Button>

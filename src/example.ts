@@ -15,13 +15,12 @@ export const tree: BduiComponentProps = {
       spacing: 24,
       items: [
         {
+          id: 'input',
           type: 'input',
-          inputType: 'email',
-          placeholder: 'Email',
         },
         {
+          id: 'button',
           type: 'button',
-          label: 'Hello',
           width: {
             type: 'floating',
           },
@@ -32,6 +31,13 @@ export const tree: BduiComponentProps = {
   entries: [
     {
       template_name: 'root',
+      input: {
+        inputType: 'email',
+        placeholder: 'Email',
+      },
+      button: {
+        label: 'Hello',
+      },
     },
   ],
 }

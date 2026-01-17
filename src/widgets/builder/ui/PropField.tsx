@@ -33,6 +33,9 @@ interface PropFieldProps {
  * Универсальное поле редактирования для инспектора.
  */
 export function PropField({ schema, value, onChange }: PropFieldProps) {
+  const fieldId = `prop-${schema.key}`
+  const descriptionId = `${fieldId}-description`
+
   const handleTextChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     onChange(schema.key, event.target.value)
   }
@@ -56,38 +59,46 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
   return (
     <div className={styles.field}>
       <div className={styles.fieldHeader}>
-        <Label className={styles.fieldLabel}>{schema.label}</Label>
-        <p className={styles.fieldDescription}>{schema.description}</p>
+        <Label className={styles.fieldLabel} htmlFor={fieldId}>{schema.label}</Label>
+        <p id={descriptionId} className={styles.fieldDescription}>{schema.description}</p>
       </div>
       <div className={styles.fieldControl}>
         {schema.control === 'text' && (
           <Input
+            id={fieldId}
             value={typeof value === 'string' ? value : ''}
             placeholder={schema.placeholder}
+            aria-describedby={descriptionId}
             onChange={handleTextChange}
           />
         )}
         {schema.control === 'textarea' && (
           <Textarea
+            id={fieldId}
             value={typeof value === 'string' ? value : ''}
             placeholder={schema.placeholder}
+            aria-describedby={descriptionId}
             onChange={handleTextChange}
           />
         )}
         {schema.control === 'number' && (
           <Input
+            id={fieldId}
             type="number"
             value={typeof value === 'number' ? value : ''}
             min={schema.min}
             max={schema.max}
             step={schema.step}
+            aria-describedby={descriptionId}
             onChange={handleNumberChange}
           />
         )}
         {schema.control === 'boolean' && (
           <div className={styles.switchRow}>
             <Switch
+              id={fieldId}
               checked={Boolean(value)}
+              aria-describedby={descriptionId}
               onCheckedChange={(checked: boolean) => onChange(schema.key, checked)}
             />
             <span className={styles.switchLabel}>{value ? 'Да' : 'Нет'}</span>
@@ -104,7 +115,7 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
               onValueChange={(nextValue: string) => onChange(schema.key, nextValue)}
               disabled={isDisabled}
             >
-              <SelectTrigger disabled={isDisabled}>
+              <SelectTrigger id={fieldId} disabled={isDisabled} aria-describedby={descriptionId}>
                 <SelectValue placeholder={isDisabled ? 'Нет доступных вариантов' : (schema.placeholder ?? 'Выберите значение')} />
               </SelectTrigger>
               <SelectContent>
