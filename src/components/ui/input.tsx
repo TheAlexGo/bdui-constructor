@@ -2,7 +2,35 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
-function Input({ className, type, children, ...props }: React.ComponentProps<'input'>) {
+/**
+ * Поле ввода в дереве конструктора.
+ * @title Поле ввода
+ * @description Однострочное поле ввода для пользователя.
+ */
+export interface InputProps extends React.ComponentProps<'input'> {
+  /**
+   * Текст, который отображается, когда поле пустое.
+   * @label Подсказка
+   * @default Введите значение
+   * @placeholder Например: Email
+   */
+  placeholder?: string
+  /**
+   * Запрещает ввод пользователю.
+   * @label Отключено
+   * @default false
+   */
+  disabled?: boolean
+  /**
+   * Текст, который будет показан в поле при первом рендере.
+   * @label Значение по умолчанию
+   * @default ""
+   * @placeholder Введите значение по умолчанию
+   */
+  defaultValue?: string
+}
+
+function Input({ className, type, children, ...props }: InputProps) {
   return (
     <input
       type={type}

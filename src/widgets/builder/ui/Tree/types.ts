@@ -4,7 +4,7 @@ import type { RefObject } from 'react'
 export interface TreeItem {
   id: UniqueIdentifier
   items: TreeItem[]
-  type: 'button' | 'container' | 'input'
+  type: string
   title: string
   description?: string
   collapsed?: boolean

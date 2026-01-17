@@ -2,9 +2,9 @@ import type { TemplateRef, Var } from '@ok/bdui-renderer'
 
 /**
  * Типы компонентов, доступных в конструкторе.
- * Используется для строгого связывания с registry и UI-палитрой.
+ * Определяются динамически на основе сгенерированной схемы.
  */
-export type BuilderComponentType = 'container' | 'button' | 'input'
+export type BuilderComponentType = string
 
 /**
  * Описание возможного типа контролов для редактирования пропсов.
