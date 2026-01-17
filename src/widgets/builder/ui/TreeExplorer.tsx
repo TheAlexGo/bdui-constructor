@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import type { BuilderNode } from '@/entities/builder'
-
+import type { TreeItem } from '@/widgets/builder/ui/Tree/types.ts'
 import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { builderComponentsByType } from '@/entities/builder'
+import { SortableTree } from '@/widgets/builder/ui/Tree/SortableTree.tsx'
 import styles from './Builder.module.css'
 
 interface TreeExplorerProps {
@@ -152,6 +154,12 @@ export function TreeExplorer({
         <CardDescription>Выберите элемент для редактирования или перестановки.</CardDescription>
       </CardHeader>
       <CardContent className={styles.panelContent}>
+        <SortableTree
+          tree={convertItems(root)}
+          collapsible
+          indicator
+          removable
+        />
         <ScrollArea className={styles.treeScroll}>
           <div className={styles.treeList}>
             {renderNode(root, null, 0, 1)}
@@ -160,4 +168,26 @@ export function TreeExplorer({
       </CardContent>
     </Card>
   )
+}
+
+/**
+ * Преобразует узел конструктора в формат SortableTree.
+ */
+function convertItems(node: BuilderNode): TreeItem {
+  const meta = builderComponentsByType[node.type]
+  const result: TreeItem = {
+    id: node.id,
+    type: node.type,
+    title: getNodeLabel(node),
+    description: meta.title,
+    collapsed: node.collapsed,
+    selected: false,
+    items: [],
+  }
+
+  if (node.items) {
+    result.items = node.items.map(child => convertItems(child))
+  }
+
+  return result
 }

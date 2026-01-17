@@ -179,6 +179,18 @@ export function swapSiblingNodes(root: BuilderNode, parentId: string, fromIndex:
 }
 
 /**
+ * Переключает состояние сворачивания узла по id.
+ */
+export function toggleNodeCollapsed(root: BuilderNode, nodeId: string): BuilderNode {
+  return updateNodeById(root, nodeId, (node) => {
+    return {
+      ...node,
+      collapsed: !node.collapsed,
+    }
+  })
+}
+
+/**
  * Создает дефолтное дерево конструктора с корневым контейнером.
  */
 export function createDefaultTree(): BuilderNode {

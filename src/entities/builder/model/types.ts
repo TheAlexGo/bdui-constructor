@@ -120,6 +120,10 @@ export interface BuilderNode {
    */
   items?: BuilderNode[]
   /**
+   * Признак сворачивания узла в дереве конструктора.
+   */
+  collapsed?: boolean
+  /**
    * Дополнительные свойства, которые прокидываются в компонент.
    */
   [key: string]: unknown

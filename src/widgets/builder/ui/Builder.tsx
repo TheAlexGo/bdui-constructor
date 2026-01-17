@@ -13,6 +13,7 @@ import {
   hydrateTreeFromSerialized,
   removeNodeById,
   swapSiblingNodes,
+  toggleNodeCollapsed,
   updateNodeById,
 } from '@/entities/builder'
 import { componentsRegistry } from '@/renderer'
@@ -105,6 +106,13 @@ function Builder() {
   }
 
   /**
+   * Переключает сворачивание узла в дереве.
+   */
+  const handleCollapse = (nodeId: string) => {
+    setTree(currentTree => toggleNodeCollapsed(currentTree, nodeId))
+  }
+
+  /**
    * Меняет местами соседние узлы внутри одного родителя.
    */
   const handleSwapNode = (parentId: string, fromIndex: number, toIndex: number) => {
@@ -184,6 +192,7 @@ function Builder() {
             onSelect={setSelectedId}
             onSwap={handleSwapNode}
             onRemove={handleRemoveNode}
+            onCollapse={handleCollapse}
           />
         </aside>
 
