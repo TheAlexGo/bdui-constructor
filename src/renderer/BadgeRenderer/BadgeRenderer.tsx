@@ -15,6 +15,13 @@ interface BadgeNode extends ComponentProps<typeof Badge> {
    * @placeholder Введите текст бейджа
    */
   label: string
+  /**
+   * Хуйня.
+   * @label Ебалашка
+   * @default false
+   * @placeholder Какая-то хуйня
+   */
+  test: boolean
 }
 type BadgeRendererProps = BadgeNode
 

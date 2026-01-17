@@ -1,9 +1,10 @@
-import type { BuilderNode } from '@/entities/builder'
+import type { BuilderComponentType, BuilderNode } from '@/entities/builder'
 import type { TreeItem } from '@/widgets/builder/ui/Tree/types.ts'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { builderComponentsByType } from '@/entities/builder'
+import { RegistryPalette } from '@/widgets/builder/ui/RegistryPalette'
 import { SortableTree } from '@/widgets/builder/ui/Tree/SortableTree.tsx'
 import styles from './Builder.module.css'
 
@@ -32,6 +33,10 @@ interface TreeExplorerProps {
    * Коллбек сворачивания узла.
    */
   onCollapse: (nodeId: string) => void
+  /**
+   * Коллбек добавления компонента в дерево.
+   */
+  onAdd: (type: BuilderComponentType) => void
 }
 
 /**
@@ -59,14 +64,18 @@ export function TreeExplorer({
   onSwap,
   onRemove,
   onCollapse,
+  onAdd,
 }: TreeExplorerProps) {
   return (
-    <Card className={styles.panel}>
-      <CardHeader>
-        <CardTitle>Структура</CardTitle>
+    <Card className={`${styles.panel} ${styles.panelFill}`}>
+      <CardHeader className={styles.panelHeader}>
+        <div className={styles.panelHeaderRow}>
+          <CardTitle>Структура</CardTitle>
+          <RegistryPalette onAdd={onAdd} />
+        </div>
         <CardDescription>Выберите элемент для редактирования или перестановки.</CardDescription>
       </CardHeader>
-      <CardContent className={styles.panelContent}>
+      <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
         <ScrollArea className={styles.treeScroll}>
           <div className={styles.treeList}>
             <SortableTree
@@ -81,6 +90,8 @@ export function TreeExplorer({
               onSwap={onSwap}
             />
           </div>
+          <ScrollBar orientation="horizontal" />
+          <ScrollBar orientation="vertical" />
         </ScrollArea>
       </CardContent>
     </Card>

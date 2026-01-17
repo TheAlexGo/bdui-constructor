@@ -1,5 +1,6 @@
 import type { BuilderNode } from '@/entities/builder'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { builderComponentsByType, findNodeById } from '@/entities/builder'
 import styles from './Builder.module.css'
@@ -28,7 +29,7 @@ export function InspectorPanel({ root, selectedId, onUpdate }: InspectorPanelPro
 
   if (!selected) {
     return (
-      <Card className={styles.panel}>
+      <Card className={`${styles.panel} ${styles.panelFill}`}>
         <CardHeader>
           <CardTitle>Настройки</CardTitle>
           <CardDescription>Выберите элемент, чтобы редактировать его свойства.</CardDescription>
@@ -41,49 +42,53 @@ export function InspectorPanel({ root, selectedId, onUpdate }: InspectorPanelPro
 
   if (!meta) {
     return (
-      <Card className={styles.panel}>
+      <Card className={`${styles.panel} ${styles.panelFill}`}>
         <CardHeader>
           <CardTitle>Настройки</CardTitle>
           <CardDescription>Для выбранного элемента нет описания в registry.</CardDescription>
         </CardHeader>
-        <CardContent className={styles.panelContent}>
-          <div className={styles.inspectorHeader}>
-            <div className={styles.inspectorTitle}>Неизвестный компонент</div>
-            <div className={styles.inspectorSubtitle}>
-              ID:
-              {selected.id}
+        <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
+          <ScrollArea className={styles.panelScroll}>
+            <div className={styles.inspectorHeader}>
+              <div className={styles.inspectorTitle}>Неизвестный компонент</div>
+              <div className={styles.inspectorSubtitle}>
+                ID:
+                {selected.id}
+              </div>
             </div>
-          </div>
+          </ScrollArea>
         </CardContent>
       </Card>
     )
   }
 
   return (
-    <Card className={styles.panel}>
+    <Card className={`${styles.panel} ${styles.panelFill}`}>
       <CardHeader>
         <CardTitle>Настройки</CardTitle>
         <CardDescription>{meta.description}</CardDescription>
       </CardHeader>
-      <CardContent className={styles.panelContent}>
-        <div className={styles.inspectorHeader}>
-          <div className={styles.inspectorTitle}>{meta.title}</div>
-          <div className={styles.inspectorSubtitle}>
-            ID:
-            {selected.id}
+      <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
+        <ScrollArea className={styles.panelScroll}>
+          <div className={styles.inspectorHeader}>
+            <div className={styles.inspectorTitle}>{meta.title}</div>
+            <div className={styles.inspectorSubtitle}>
+              ID:
+              {selected.id}
+            </div>
           </div>
-        </div>
-        <Separator />
-        <div className={styles.propList}>
-          {meta.props.map(prop => (
-            <PropField
-              key={prop.key}
-              schema={prop}
-              value={selected[prop.key]}
-              onChange={(key, value) => onUpdate(selected.id, { [key]: value })}
-            />
-          ))}
-        </div>
+          <Separator className="my-4" />
+          <div className={styles.propList}>
+            {meta.props.map(prop => (
+              <PropField
+                key={prop.key}
+                schema={prop}
+                value={selected[prop.key]}
+                onChange={(key, value) => onUpdate(selected.id, { [key]: value })}
+              />
+            ))}
+          </div>
+        </ScrollArea>
       </CardContent>
     </Card>
   )

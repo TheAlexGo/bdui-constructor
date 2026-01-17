@@ -2,6 +2,10 @@ import type { BuilderComponentType, BuilderNode, BuilderSerializedTree } from '@
 import { ActionsRegistry, BDUIRenderer } from '@ok/bdui-renderer'
 
 import { useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import {
   appendChildNode,
   builderComponentsByType,
@@ -17,13 +21,11 @@ import {
   updateNodeById,
 } from '@/entities/builder'
 import { componentsRegistry } from '@/renderer'
-
 import styles from './Builder.module.css'
 import { InspectorPanel } from './InspectorPanel'
 import { JsonPanel } from './JsonPanel'
 import { LoadDialog } from './LoadDialog'
 import { PreviewPanel } from './PreviewPanel'
-import { RegistryPalette } from './RegistryPalette'
 import { TreeExplorer } from './TreeExplorer'
 
 /**
@@ -181,36 +183,53 @@ function Builder() {
           <h1 className={styles.title}>BDUI Constructor</h1>
           <p className={styles.subtitle}>Соберите интерфейс из блоков registry и экспортируйте JSON.</p>
         </div>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="secondary">JSON-дерево</Button>
+          </SheetTrigger>
+          <SheetContent side="right" className={styles.jsonSheet}>
+            <SheetHeader>
+              <SheetTitle>JSON-дерево</SheetTitle>
+              <SheetDescription>Просматривайте, копируйте или загружайте структуру.</SheetDescription>
+            </SheetHeader>
+            <JsonPanel
+              serializedTree={serializedTree}
+              onCopy={handleCopyTree}
+              onOpenLoad={() => setIsLoadOpen(true)}
+              copyError={copyError}
+            />
+          </SheetContent>
+        </Sheet>
       </header>
 
       <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <RegistryPalette onAdd={handleAddComponent} />
-          <TreeExplorer
-            root={tree}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onSwap={handleSwapNode}
-            onRemove={handleRemoveNode}
-            onCollapse={handleCollapse}
-          />
-        </aside>
+        <ResizablePanelGroup orientation="horizontal" className={styles.mainPanels}>
+          <ResizablePanel defaultSize={20} minSize={18} className={styles.resizablePanel}>
+            <aside className={styles.leftColumn}>
+              <TreeExplorer
+                root={tree}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onSwap={handleSwapNode}
+                onRemove={handleRemoveNode}
+                onCollapse={handleCollapse}
+                onAdd={handleAddComponent}
+              />
+            </aside>
+          </ResizablePanel>
+          <ResizableHandle withHandle className={styles.resizeHandle} />
+          <ResizablePanel defaultSize={74} minSize={40} className={styles.resizablePanel}>
+            <PreviewPanel>
+              <BDUIRenderer key={JSON.stringify(rendererProps)} {...rendererProps} />
+            </PreviewPanel>
+          </ResizablePanel>
+        </ResizablePanelGroup>
 
-        <PreviewPanel>
-          <BDUIRenderer key={JSON.stringify(rendererProps)} {...rendererProps} />
-        </PreviewPanel>
-
-        <aside className={styles.sidebar}>
+        <aside className={styles.rightColumn}>
           <InspectorPanel
             root={tree}
             selectedId={selectedId}
             onUpdate={handleUpdateNode}
-          />
-          <JsonPanel
-            serializedTree={serializedTree}
-            onCopy={handleCopyTree}
-            onOpenLoad={() => setIsLoadOpen(true)}
-            copyError={copyError}
           />
         </aside>
       </div>

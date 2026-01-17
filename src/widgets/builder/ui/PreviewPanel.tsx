@@ -15,12 +15,12 @@ interface PreviewPanelProps {
  */
 export function PreviewPanel({ children }: PreviewPanelProps) {
   return (
-    <Card className={styles.previewPanel}>
+    <Card className={`${styles.previewPanel} ${styles.panelFill}`}>
       <CardHeader>
         <CardTitle>Превью</CardTitle>
         <CardDescription>Результат рендера дерева через BDUI.</CardDescription>
       </CardHeader>
-      <CardContent className={styles.previewContent}>
+      <CardContent className={`${styles.previewContent} ${styles.panelContentFill}`}>
         <div className={styles.previewFrame}>
           {children}
         </div>

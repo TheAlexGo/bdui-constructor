@@ -30,12 +30,12 @@ export function JsonPanel({ serializedTree, onCopy, onOpenLoad, copyError }: Jso
   const jsonValue = JSON.stringify(serializedTree, null, 2)
 
   return (
-    <Card className={styles.panel}>
+    <Card className={`${styles.panel} ${styles.panelFill}`}>
       <CardHeader>
         <CardTitle>JSON-дерево</CardTitle>
         <CardDescription>Скопируйте или загрузите собственный JSON.</CardDescription>
       </CardHeader>
-      <CardContent className={styles.panelContent}>
+      <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
         <div className={styles.jsonActions}>
           <Button type="button" onClick={onCopy}>Скопировать</Button>
           <Button type="button" variant="secondary" onClick={onOpenLoad}>
