@@ -11,8 +11,8 @@ import {
   createDefaultTree,
   findNodeById,
   hydrateTreeFromSerialized,
+  moveNode,
   removeNodeById,
-  swapSiblingNodes,
   toggleNodeCollapsed,
   updateNodeById,
 } from '@/entities/builder'
@@ -113,10 +113,10 @@ function Builder() {
   }
 
   /**
-   * Меняет местами соседние узлы внутри одного родителя.
+   * Перемещает узлы между контейнерами или внутри одного контейнера.
    */
-  const handleSwapNode = (parentId: string, fromIndex: number, toIndex: number) => {
-    setTree(currentTree => swapSiblingNodes(currentTree, parentId, fromIndex, toIndex))
+  const handleSwapNode = (fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => {
+    setTree(currentTree => moveNode(currentTree, fromParentId, fromIndex, toParentId, toIndex))
   }
 
   /**

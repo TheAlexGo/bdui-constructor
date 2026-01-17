@@ -1,8 +1,9 @@
 .Wrapper {
+  --padding-spacing: 0;
+
   list-style: none;
   box-sizing: border-box;
   padding-left: var(--padding-spacing);
-  margin-bottom: -1px;
 
   &.clone {
     display: inline-block;

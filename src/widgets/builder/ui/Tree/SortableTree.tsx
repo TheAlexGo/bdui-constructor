@@ -28,13 +28,10 @@ import { builderComponentsByType } from '@/entities/builder'
 import { SortableTreeItem } from './components'
 import { sortableTreeKeyboardCoordinates } from './keyboardCoordinates.ts'
 import {
-  buildTree,
   flattenTree,
   getChildCount,
   getProjection,
   removeChildrenOf,
-  removeItem,
-  setProperty,
 } from './utilities.ts'
 
 const measuring = {
@@ -78,29 +75,60 @@ interface Props {
    * Корневой узел дерева для сортировки.
    */
   tree: TreeItem
+  /**
+   * Идентификатор выбранного узла.
+   */
+  selectedId?: string
+  /**
+   * Разрешает сворачивание узлов с дочерними элементами.
+   */
   collapsible?: boolean
+  /**
+   * Ширина отступа для визуальной иерархии.
+   */
   indentationWidth?: number
+  /**
+   * Включает индикатор позиции при перетаскивании.
+   */
   indicator?: boolean
+  /**
+   * Показывает кнопку удаления узлов.
+   */
   removable?: boolean
-  onRemove?: (id: UniqueIdentifier) => void
+  /**
+   * Коллбек выбора узла.
+   */
+  onSelect?: (id: string) => void
+  /**
+   * Коллбек удаления узла.
+   */
+  onRemove?: (id: string) => void
+  /**
+   * Коллбек переключения сворачивания узла.
+   */
+  onCollapse?: (id: string) => void
+  /**
+   * Коллбек перемещения узла между контейнерами.
+   */
+  onSwap?: (fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => void
 }
 
 export function SortableTree({
   tree,
+  selectedId,
   collapsible,
   indicator = false,
   indentationWidth = 50,
   removable,
+  onSelect,
+  onRemove,
+  onCollapse,
+  onSwap,
 }: Props) {
-  const [items, setItems] = useState<TreeItems>(() => [tree])
+  const items = useMemo<TreeItems>(() => [tree], [tree])
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null)
-  const [selectedId, setSelectedId] = useState<UniqueIdentifier | null>(null)
   const [overId, setOverId] = useState<UniqueIdentifier | null>(null)
   const [offsetLeft, setOffsetLeft] = useState(0)
-
-  useEffect(() => {
-    setItems([tree])
-  }, [tree])
 
   const flattenedItems = useMemo(() => {
     const flattenedTree = flattenTree(items)
@@ -176,20 +204,20 @@ export function SortableTree({
               id={id}
               title={title}
               description={meta.title}
-              selected={id === selectedId}
+              selected={selectedId !== undefined && id.toString() === selectedId}
               depth={id === activeId && projected ? projected.depth : depth}
               indentationWidth={indentationWidth}
               indicator={indicator}
               collapsed={Boolean(collapsed && items.length)}
               onSelect={() => {
-                handleSelect(id)
+                onSelect?.(id.toString())
               }}
               onCollapse={
                 collapsible && items.length
-                  ? () => handleCollapse(id)
+                  ? () => onCollapse?.(id.toString())
                   : undefined
               }
-              onRemove={removable ? () => handleRemove(id) : undefined}
+              onRemove={removable ? () => onRemove?.(id.toString()) : undefined}
             />
           )
         })}
@@ -243,14 +271,30 @@ export function SortableTree({
       )
       const overIndex = clonedItems.findIndex(({ id }) => id === over.id)
       const activeIndex = clonedItems.findIndex(({ id }) => id === active.id)
+      if (overIndex === -1 || activeIndex === -1) {
+        return
+      }
       const activeTreeItem = clonedItems[activeIndex]
 
       clonedItems[activeIndex] = { ...activeTreeItem, depth, parentId }
 
       const sortedItems = arrayMove(clonedItems, activeIndex, overIndex)
-      const newItems = buildTree(sortedItems)
+      const fromParentId = activeTreeItem.parentId ?? tree.id
+      const toParentId = (parentId ?? tree.id) as UniqueIdentifier
+      const siblings = sortedItems.filter(item => item.parentId === parentId)
+      const toIndex = siblings.findIndex(item => item.id === active.id)
+      const fromIndex = activeTreeItem.index
 
-      setItems(newItems)
+      if (toIndex === -1 || (fromParentId === toParentId && fromIndex === toIndex)) {
+        return
+      }
+
+      onSwap?.(
+        fromParentId.toString(),
+        fromIndex,
+        toParentId.toString(),
+        toIndex,
+      )
     }
   }
 
@@ -264,20 +308,5 @@ export function SortableTree({
     setOffsetLeft(0)
 
     document.body.style.setProperty('cursor', '')
-  }
-
-  function handleRemove(id: UniqueIdentifier) {
-    setItems(items => removeItem(items, id))
-  }
-
-  function handleCollapse(id: UniqueIdentifier) {
-    setItems(items => setProperty(items, id, 'collapsed', (value) => {
-      return !value
-    }),
-    )
-  }
-
-  function handleSelect(id: UniqueIdentifier) {
-    setSelectedId(id)
   }
 }

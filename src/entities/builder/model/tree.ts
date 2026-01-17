@@ -150,26 +150,73 @@ export function removeNodeById(root: BuilderNode, nodeId: string): BuilderNode {
 }
 
 /**
- * Меняет местами элементы внутри родительского контейнера.
+ * Перемещает узел между контейнерами или внутри одного контейнера.
+ * fromParentId/toParentId указывают на id контейнеров, а индексы — позицию в их items.
  */
-export function swapSiblingNodes(root: BuilderNode, parentId: string, fromIndex: number, toIndex: number): BuilderNode {
-  if (fromIndex === toIndex) {
+export function moveNode(root: BuilderNode, fromParentId: string, fromIndex: number, toParentId: string, toIndex: number): BuilderNode {
+  if (fromParentId === toParentId && fromIndex === toIndex) {
     return root
   }
 
-  return updateNodeById(root, parentId, (node) => {
+  const fromLocation = findNodeById(root, fromParentId)
+  const toLocation = findNodeById(root, toParentId)
+  if (!fromLocation?.node.items || !toLocation) {
+    return root
+  }
+  const toMeta = builderComponentsByType[toLocation.node.type]
+  if (!toMeta.isContainer) {
+    return root
+  }
+
+  const hasSource = Boolean(fromLocation.node.items[fromIndex])
+  if (!hasSource) {
+    return root
+  }
+
+  if (fromParentId === toParentId) {
+    return updateNodeById(root, fromParentId, (node) => {
+      if (!node.items) {
+        return node
+      }
+
+      const items = [...node.items]
+      const [moved] = items.splice(fromIndex, 1)
+      const nextIndex = Math.min(Math.max(toIndex, 0), items.length)
+      items.splice(nextIndex, 0, moved)
+
+      return {
+        ...node,
+        items,
+      }
+    })
+  }
+
+  let movedNode: BuilderNode | null = null
+  const nextRoot = updateNodeById(root, fromParentId, (node) => {
     if (!node.items) {
       return node
     }
 
     const items = [...node.items]
-    if (!items[fromIndex] || !items[toIndex]) {
-      return node
-    }
+    const [moved] = items.splice(fromIndex, 1)
+    movedNode = moved ?? null
 
-    const temp = items[fromIndex]
-    items[fromIndex] = items[toIndex]
-    items[toIndex] = temp
+    return {
+      ...node,
+      items,
+    }
+  })
+
+  if (!movedNode) {
+    return root
+  }
+
+  return updateNodeById(nextRoot, toParentId, (node) => {
+    const items = [...(node.items ?? [])]
+    const nextIndex = Math.min(Math.max(toIndex, 0), items.length)
+    if (movedNode) {
+      items.splice(nextIndex, 0, movedNode)
+    }
 
     return {
       ...node,
