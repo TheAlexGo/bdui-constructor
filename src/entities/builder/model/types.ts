@@ -10,7 +10,7 @@ export type BuilderComponentType = string
  * Описание возможного типа контролов для редактирования пропсов.
  * Позволяет маппить поля интерфейса на конкретные UI-компоненты.
  */
-export type BuilderPropControl = 'text' | 'number' | 'boolean' | 'select' | 'textarea'
+export type BuilderPropControl = 'text' | 'number' | 'boolean' | 'select' | 'textarea' | 'json' | 'group' | 'color' | 'shadow' | 'size'
 
 /**
  * Описание одного варианта значения для селектов.
@@ -50,6 +50,10 @@ export interface BuilderPropSchema {
    * Тип контрола для редактирования.
    */
   control: BuilderPropControl
+  /**
+   * Вложенные поля для составных объектов.
+   */
+  fields?: BuilderPropSchema[]
   /**
    * Список допустимых вариантов для select-контрола.
    */

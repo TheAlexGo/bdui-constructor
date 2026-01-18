@@ -181,8 +181,6 @@ function EntryItem({ id, isActive, title, template, canRemove, onSelect, onRemov
   return (
     <div
       ref={setNodeRef}
-      role="button"
-      tabIndex={0}
       className={isActive ? styles.entryItemActive : styles.entryItem}
       style={style}
       onClick={onSelect}

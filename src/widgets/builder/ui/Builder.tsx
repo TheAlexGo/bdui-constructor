@@ -1,7 +1,7 @@
 import type { BuilderComponentType, BuilderEntry, BuilderNode, BuilderSerializedTree } from '@/entities/builder'
 import { ActionsRegistry, BDUIRenderer } from '@ok/bdui-renderer'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 
@@ -54,13 +54,15 @@ function Builder() {
   const actionsRegistry = useMemo(() => new ActionsRegistry(), [])
   const serializedTree = useMemo(() => buildSerializedTree(templates, entries), [templates, entries])
 
-  const selectedEntry = selectedEntryIndex !== null
+  const selectedEntryIndexSafe = selectedEntryIndex !== null
     && selectedEntryIndex >= 0
     && selectedEntryIndex < entries.length
-    ? entries[selectedEntryIndex]
+    ? selectedEntryIndex
+    : (mode === 'entry' && entries.length > 0 ? 0 : null)
+  const selectedEntry = selectedEntryIndexSafe !== null
+    ? entries[selectedEntryIndexSafe]
     : null
   const selectedEntryId = selectedEntry?.id
-  const selectedEntryIndexSafe = selectedEntry ? selectedEntryIndex : null
 
   const fallbackTemplateName = Object.keys(templates)[0] ?? ''
   const entryTemplateName = selectedEntry?.template_name
@@ -72,6 +74,8 @@ function Builder() {
       )
     : (templates[selectedTemplate] ? selectedTemplate : fallbackTemplateName)
   const activeTree = activeTemplateName ? templates[activeTemplateName] : null
+  const selectedLocation = activeTree ? findNodeById(activeTree, selectedId) : null
+  const selectedIdSafe = selectedLocation ? selectedId : (activeTree?.id ?? selectedId)
 
   const previewEntries = useMemo<BuilderEntry[]>(() => {
     if (mode === 'entry') {
@@ -95,34 +99,6 @@ function Builder() {
     }
   }, [actionsRegistry, previewEntries, serializedTree])
 
-  useEffect(() => {
-    if (!activeTree) {
-      return
-    }
-
-    const location = findNodeById(activeTree, selectedId)
-    if (!location) {
-      setSelectedId(activeTree.id)
-    }
-  }, [activeTree, selectedId])
-
-  useEffect(() => {
-    if (mode !== 'entry') {
-      return
-    }
-
-    if (entries.length === 0) {
-      if (selectedEntryIndex !== null) {
-        setSelectedEntryIndex(null)
-      }
-      return
-    }
-
-    if (selectedEntryIndex === null || selectedEntryIndex >= entries.length) {
-      setSelectedEntryIndex(0)
-    }
-  }, [entries.length, mode, selectedEntryIndex])
-
   if (!activeTree) {
     return null
   }
@@ -143,7 +119,7 @@ function Builder() {
         return currentTemplates
       }
 
-      const selected = findNodeById(currentTree, selectedId)
+      const selected = findNodeById(currentTree, selectedIdSafe)
       const targetId = selected && builderComponentsByType[selected.node.type].isContainer
         ? selected.node.id
         : currentTree.id
@@ -532,7 +508,7 @@ function Builder() {
                     />
                     <TreeExplorer
                       root={activeTree}
-                      selectedId={selectedId}
+                      selectedId={selectedIdSafe}
                       onSelect={(nodeId) => {
                         setSelectedId(nodeId)
                         setInspectorTarget('node')
@@ -558,7 +534,7 @@ function Builder() {
                     />
                     <TreeExplorer
                       root={activeTree}
-                      selectedId={selectedId}
+                      selectedId={selectedIdSafe}
                       onSelect={(nodeId) => {
                         setSelectedId(nodeId)
                         setInspectorTarget('node')
@@ -586,7 +562,7 @@ function Builder() {
             <aside className={styles.rightColumn}>
               <InspectorPanel
                 root={activeTree}
-                selectedId={selectedId}
+                selectedId={selectedIdSafe}
                 onUpdate={handleUpdateNode}
                 entry={selectedEntry}
                 entryIndex={selectedEntryIndexSafe}

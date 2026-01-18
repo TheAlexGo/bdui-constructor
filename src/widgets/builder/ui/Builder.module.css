@@ -445,6 +445,172 @@
   resize: none;
 }
 
+.fieldJson {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  min-height: 120px;
+}
+
+.fieldGroup {
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 12px;
+  background: rgba(248, 250, 252, 0.6);
+}
+
+.fieldGroupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.fieldGroupTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.85);
+}
+
+.fieldGroupIcon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+[data-state='open'] .fieldGroupIcon {
+  transform: rotate(180deg);
+}
+
+.fieldGroupContent {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.colorFields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.colorRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.colorPicker {
+  padding: 0;
+  height: 34px;
+  width: 44px;
+}
+
+.colorText {
+  min-width: 0;
+}
+
+.sizeFields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shadowFields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shadowActions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.shadowList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shadowItem {
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 12px;
+  background: rgba(248, 250, 252, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shadowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shadowTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.shadowChevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+.shadowItem [data-state='open'] .shadowChevron {
+  transform: rotate(180deg);
+}
+
+.shadowContent {
+  margin-top: 10px;
+}
+
+.shadowField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shadowLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shadowTitle {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shadowGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shadowColorFields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
 .tabsList {
   width: 100%;
   display: grid;

@@ -168,13 +168,16 @@ function readProps(type) {
   const props = type.getProperties()
 
   return props.flatMap((prop) => {
-    const decl = prop.getDeclarations().find((node) => {
+    const declarations = prop.getDeclarations().filter((node) => {
       if (!(node.isKind(SyntaxKind.PropertySignature) || node.isKind(SyntaxKind.PropertyDeclaration))) {
         return false
       }
 
-      return isLocalDeclaration(node)
+      return isAllowedDeclaration(node)
     })
+
+    const localDecl = declarations.find(node => isLocalDeclaration(node))
+    const decl = localDecl ?? declarations[0]
 
     if (!decl) {
       return []
@@ -194,12 +197,63 @@ function buildPropSchema(prop, name) {
 
   const doc = readJsDoc(prop)
   const description = doc.description
-  if (!description && Object.keys(doc.tags).length === 0) {
+  const allowEmptyDescription = isRendererDeclaration(prop)
+  if (!description && Object.keys(doc.tags).length === 0 && !allowEmptyDescription) {
     return []
   }
 
   const type = prop.getType()
   const normalizedType = normalizeType(type)
+  const aliasName = getTypeAliasName(normalizedType)
+  const arrayElementType = getArrayElementType(normalizedType)
+  const arrayElementAlias = arrayElementType ? getTypeAliasName(arrayElementType) : null
+  if (aliasName === 'ColorField') {
+    return [
+      pruneUndefined({
+        key: name,
+        label: doc.tags.label ?? toTitle(name),
+        description: description || '',
+        control: 'color',
+      }),
+    ]
+  }
+  if (aliasName === 'SizeSpec') {
+    const sizeOptions = readDiscriminantOptions(normalizedType, 'type')
+    return [
+      pruneUndefined({
+        key: name,
+        label: doc.tags.label ?? toTitle(name),
+        description: description || '',
+        control: 'size',
+        options: sizeOptions.length > 0 ? sizeOptions : undefined,
+      }),
+    ]
+  }
+  if (arrayElementAlias === 'ShadowBox') {
+    return [
+      pruneUndefined({
+        key: name,
+        label: doc.tags.label ?? toTitle(name),
+        description: description || '',
+        control: 'shadow',
+      }),
+    ]
+  }
+  const objectType = getObjectTypeForFields(normalizedType)
+  if (objectType && !hasIndexSignature(objectType)) {
+    const fields = readNestedProps(objectType)
+    if (fields.length > 0) {
+      return [
+        pruneUndefined({
+          key: name,
+          label: doc.tags.label ?? toTitle(name),
+          description: description || '',
+          control: 'group',
+          fields,
+        }),
+      ]
+    }
+  }
   const control = doc.tags.control ?? inferControl(normalizedType)
   const options = control === 'select'
     ? readOptions(doc.tags.option, normalizedType)
@@ -220,6 +274,32 @@ function buildPropSchema(prop, name) {
   }
 
   return [pruneUndefined(schema)]
+}
+
+/**
+ * Собирает вложенные поля для объектного типа.
+ */
+function readNestedProps(type) {
+  const props = type.getProperties()
+  if (props.length === 0) {
+    return []
+  }
+
+  return props.flatMap((prop) => {
+    const decl = prop.getDeclarations().find((node) => {
+      if (!(node.isKind(SyntaxKind.PropertySignature) || node.isKind(SyntaxKind.PropertyDeclaration))) {
+        return false
+      }
+
+      return isAllowedDeclaration(node)
+    })
+
+    if (!decl) {
+      return []
+    }
+
+    return buildPropSchema(decl, prop.getName())
+  })
 }
 
 /**
@@ -257,6 +337,10 @@ function readJsDoc(node) {
  * Определяет тип контрола по типу значения.
  */
 function inferControl(type) {
+  if (isObjectLikeType(type) || isArrayType(type)) {
+    return 'json'
+  }
+
   if (isBooleanType(type)) {
     return 'boolean'
   }
@@ -270,6 +354,91 @@ function inferControl(type) {
   }
 
   return 'text'
+}
+
+/**
+ * Проверяет, что тип является массивом.
+ */
+function isArrayType(type) {
+  if (type.isArray()) {
+    return true
+  }
+
+  if (type.isUnion()) {
+    return type.getUnionTypes().some(member => isArrayType(member))
+  }
+
+  return type.getText().endsWith('[]')
+}
+
+/**
+ * Проверяет, что тип является объектом или записью.
+ */
+function isObjectLikeType(type) {
+  if (type.isUnion()) {
+    return type.getUnionTypes().some(member => isObjectLikeType(member))
+  }
+
+  if (type.isArray()) {
+    return false
+  }
+
+  if (type.isObject()) {
+    return true
+  }
+
+  return type.getText().startsWith('{')
+}
+
+/**
+ * Возвращает объектный тип для построения вложенных полей.
+ */
+function getObjectTypeForFields(type) {
+  if (type.isUnion()) {
+    const candidate = type.getUnionTypes().find(member => isObjectLikeType(member) && !isArrayType(member))
+    return candidate ?? null
+  }
+
+  if (isObjectLikeType(type)) {
+    return type
+  }
+
+  return null
+}
+
+/**
+ * Проверяет, что объект является индексным (Record/Map).
+ */
+function hasIndexSignature(type) {
+  return Boolean(type.getStringIndexType() || type.getNumberIndexType())
+}
+
+/**
+ * Возвращает имя алиаса типа, если оно доступно.
+ */
+function getTypeAliasName(type) {
+  const alias = type.getAliasSymbol()?.getName()
+  if (alias) {
+    return alias
+  }
+
+  return type.getSymbol()?.getName() ?? null
+}
+
+/**
+ * Возвращает тип элемента массива.
+ */
+function getArrayElementType(type) {
+  if (type.isArray()) {
+    return type.getArrayElementType()
+  }
+
+  if (type.isUnion()) {
+    const candidate = type.getUnionTypes().find(member => member.isArray())
+    return candidate ? candidate.getArrayElementType() : null
+  }
+
+  return null
 }
 
 /**
@@ -309,6 +478,44 @@ function readOptions(rawOptions, type) {
   }
 
   return undefined
+}
+
+/**
+ * Формирует список опций для discriminant-поля union-типа.
+ */
+function readDiscriminantOptions(type, key) {
+  if (!type.isUnion()) {
+    return []
+  }
+
+  const values = new Set()
+  type.getUnionTypes().forEach((member) => {
+    const prop = member.getProperty(key)
+    if (!prop) {
+      return
+    }
+    const decl = prop.getDeclarations().find((node) => {
+      if (!(node.isKind(SyntaxKind.PropertySignature) || node.isKind(SyntaxKind.PropertyDeclaration))) {
+        return false
+      }
+
+      return isAllowedDeclaration(node)
+    })
+    if (!decl) {
+      return
+    }
+
+    const propType = decl.getType()
+    if (propType.isStringLiteral()) {
+      values.add(propType.getLiteralValue())
+    }
+  })
+
+  return Array.from(values).map(value => ({
+    value,
+    label: String(value),
+    description: '',
+  }))
 }
 
 /**
@@ -402,6 +609,28 @@ function isLocalDeclaration(node) {
   const filePath = node.getSourceFile().getFilePath()
   const srcRoot = path.join(rootDir, 'src') + path.sep
   return filePath.startsWith(srcRoot)
+}
+
+/**
+ * Проверяет, что объявление можно использовать в реестре.
+ */
+function isAllowedDeclaration(node) {
+  if (isLocalDeclaration(node)) {
+    return true
+  }
+
+  const filePath = node.getSourceFile().getFilePath()
+  const rendererRoot = path.join(rootDir, 'node_modules', '@ok', 'bdui-renderer') + path.sep
+  return filePath.startsWith(rendererRoot)
+}
+
+/**
+ * Проверяет, что декларация пришла из @ok/bdui-renderer.
+ */
+function isRendererDeclaration(node) {
+  const filePath = node.getSourceFile().getFilePath()
+  const rendererRoot = path.join(rootDir, 'node_modules', '@ok', 'bdui-renderer') + path.sep
+  return filePath.startsWith(rendererRoot)
 }
 
 /**

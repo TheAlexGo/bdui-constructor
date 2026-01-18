@@ -1,3 +1,4 @@
+import type { LayoutProps } from '@ok/bdui-renderer'
 import { prepareComponent } from '@ok/bdui-renderer'
 
 /**
@@ -5,7 +6,13 @@ import { prepareComponent } from '@ok/bdui-renderer'
  * @title Контейнер
  * @description Группирует элементы и задает направление и отступы между ними.
  */
-export interface ContainerNode {
+export interface ContainerNode extends LayoutProps {
+  /** минимальная ширина узла */
+  min_width?: LayoutProps['minWidth']
+  /** минимальная высота узла */
+  min_height?: LayoutProps['minHeight']
+  /** выравнивание содержимого (если применимо) */
+  content_mode?: LayoutProps['contentMode']
   /**
    * Определяет направление, в котором будут располагаться дочерние элементы.
    * @label Направление
@@ -29,7 +36,7 @@ export interface ContainerNode {
   children?: unknown
 }
 
-export const ContainerRenderer = prepareComponent<ContainerNode, ContainerNode>({
+export const ContainerRenderer = prepareComponent<ContainerNode>({
   component: ({ children }) => children,
   adapter: {
     isContainer: true,
