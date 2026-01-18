@@ -32,7 +32,7 @@ export function TreeItem({ ref, childCount, clone, depth, disableSelection, disa
   /**
    * Останавливает всплытие, чтобы удаление не выбирало элемент.
    */
-  const handleRemoveClick = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const handleRemoveClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     onRemove?.()
   }
@@ -54,14 +54,31 @@ export function TreeItem({ ref, childCount, clone, depth, disableSelection, disa
       }
       {...props}
     >
-      <div {...handleProps} className={classNames(styles.TreeItem, selected && styles.selected)} onClick={onSelect} ref={ref} style={style}>
+      <div
+        {...handleProps}
+        role="button"
+        tabIndex={0}
+        className={classNames(styles.TreeItem, selected && styles.selected)}
+        onClick={onSelect}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onSelect?.()
+          }
+        }}
+        ref={ref}
+        style={style}
+      >
         <div className="flex items-center gap-1">
           {onCollapse && (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              onClick={onCollapse}
+              onClick={(event) => {
+                event.stopPropagation()
+                onCollapse()
+              }}
               onPointerDown={e => e.stopPropagation()}
               className={classNames(
                 styles.Collapse,

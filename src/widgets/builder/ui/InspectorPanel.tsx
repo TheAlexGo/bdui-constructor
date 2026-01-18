@@ -44,6 +44,10 @@ interface InspectorPanelProps {
    * Что редактируется в инспекторе.
    */
   target: 'node' | 'entry'
+  /**
+   * Имя шаблона, в котором находится выбранный узел.
+   */
+  activeTemplateName: string
 }
 
 /**
@@ -59,6 +63,7 @@ export function InspectorPanel({
   templates,
   mode,
   target,
+  activeTemplateName,
 }: InspectorPanelProps) {
   const isEntrySettings = mode === 'entry' && target === 'entry'
 
@@ -159,6 +164,18 @@ export function InspectorPanel({
   const entryValues = entry && entry[selected.id] && typeof entry[selected.id] === 'object' && !Array.isArray(entry[selected.id])
     ? entry[selected.id] as Record<string, unknown>
     : null
+  const isTemplateNode = selected.type === 'template'
+  const templateOptions = templates.map(template => ({
+    value: template,
+    label: template,
+    description: '',
+    disabled: mode === 'template' && template === activeTemplateName,
+  }))
+  const propSchemas = isTemplateNode
+    ? meta.props.map(prop => (prop.key === 'template_name'
+        ? { ...prop, options: templateOptions }
+        : prop))
+    : meta.props
 
   return (
     <Card className={`${styles.panel} ${styles.panelFill}`}>
@@ -179,7 +196,7 @@ export function InspectorPanel({
           {mode === 'template'
             ? (
                 <div className={styles.propList}>
-                  {meta.props.map(prop => (
+                  {propSchemas.map(prop => (
                     <PropField
                       key={prop.key}
                       schema={prop}
@@ -192,25 +209,40 @@ export function InspectorPanel({
             : (
                 entry && entryIndex !== null
                   ? (
-                      <div className={styles.propList}>
-                        {meta.props.map(prop => (
-                          <PropField
-                            key={prop.key}
-                            schema={prop}
-                            value={entryValues?.[prop.key]}
-                            onChange={(key, value) => {
-                              const nextEntryValues = {
-                                ...(entryValues ?? {}),
-                                [key]: value,
-                              }
-                              onUpdateEntry(entryIndex, {
-                                ...entry,
-                                [selected.id]: nextEntryValues,
-                              })
-                            }}
-                          />
-                        ))}
-                      </div>
+                      isTemplateNode
+                        ? (
+                            <div className={styles.propList}>
+                              {propSchemas.map(prop => (
+                                <PropField
+                                  key={prop.key}
+                                  schema={prop}
+                                  value={selected[prop.key]}
+                                  onChange={(key, value) => onUpdate(selected.id, { [key]: value })}
+                                />
+                              ))}
+                            </div>
+                          )
+                        : (
+                            <div className={styles.propList}>
+                              {propSchemas.map(prop => (
+                                <PropField
+                                  key={prop.key}
+                                  schema={prop}
+                                  value={entryValues?.[prop.key] ?? selected[prop.key]}
+                                  onChange={(key, value) => {
+                                    const nextEntryValues = {
+                                      ...(entryValues ?? {}),
+                                      [key]: value,
+                                    }
+                                    onUpdateEntry(entryIndex, {
+                                      ...entry,
+                                      [selected.id]: nextEntryValues,
+                                    })
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          )
                     )
                   : (
                       <div className={styles.inspectorHint}>

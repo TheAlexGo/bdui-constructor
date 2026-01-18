@@ -1,10 +1,10 @@
+import type { BduiComponentProps } from '@ok/bdui-renderer'
 import type { BuilderComponentType, BuilderEntry, BuilderNode, BuilderSerializedTree } from '@/entities/builder'
-import { ActionsRegistry, BDUIRenderer } from '@ok/bdui-renderer'
 
+import { ActionsRegistry, BDUIRenderer } from '@ok/bdui-renderer'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -21,6 +21,7 @@ import {
   toggleNodeCollapsed,
   updateNodeById,
 } from '@/entities/builder'
+
 import { componentsRegistry } from '@/renderer'
 import styles from './Builder.module.css'
 import { EntriesPanel } from './EntriesPanel'
@@ -47,6 +48,8 @@ function Builder() {
   const [selectedEntryIndex, setSelectedEntryIndex] = useState<number | null>(0)
   const [mode, setMode] = useState<'template' | 'entry'>('template')
   const [inspectorTarget, setInspectorTarget] = useState<'node' | 'entry'>('node')
+  const [showTemplateSubtree, setShowTemplateSubtree] = useState(false)
+  const [templateNodeSelection, setTemplateNodeSelection] = useState<{ hostId: string, selectedId: string } | null>(null)
   const [isLoadOpen, setIsLoadOpen] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [copyError, setCopyError] = useState('')
@@ -76,6 +79,97 @@ function Builder() {
   const activeTree = activeTemplateName ? templates[activeTemplateName] : null
   const selectedLocation = activeTree ? findNodeById(activeTree, selectedId) : null
   const selectedIdSafe = selectedLocation ? selectedId : (activeTree?.id ?? selectedId)
+  const selectedNode = selectedLocation?.node
+  const selectedTemplateNode = selectedNode?.type === 'template' ? selectedNode : null
+  const selectedTemplateNodeName = typeof selectedTemplateNode?.template_name === 'string'
+    ? selectedTemplateNode.template_name
+    : ''
+  const selectedTemplateTree = selectedTemplateNodeName && templates[selectedTemplateNodeName]
+    ? templates[selectedTemplateNodeName]
+    : null
+  const [templateSubtreeCollapsed, setTemplateSubtreeCollapsed] = useState<Record<string, boolean>>({})
+  const isTemplateSubtreeVisible = showTemplateSubtree && Boolean(selectedTemplateNode && selectedTemplateTree)
+  const templateNodeOverrides = useMemo(() => {
+    if (!selectedTemplateNode) {
+      return {}
+    }
+
+    const baseOverrides = Object.fromEntries(
+      Object.entries(selectedTemplateNode).filter(([key]) => !['id', 'type', 'items', 'collapsed', 'template_name'].includes(key)),
+    )
+
+    if (mode === 'entry') {
+      const entryValue = selectedEntry && selectedTemplateNode.id in selectedEntry
+        ? selectedEntry[selectedTemplateNode.id]
+        : null
+      if (!entryValue || typeof entryValue !== 'object' || Array.isArray(entryValue)) {
+        return baseOverrides
+      }
+
+      return {
+        ...baseOverrides,
+        ...(entryValue as Record<string, unknown>),
+      }
+    }
+
+    return baseOverrides
+  }, [mode, selectedEntry, selectedTemplateNode])
+  const templateSubtreeRoot = useMemo(() => {
+    if (!isTemplateSubtreeVisible || !selectedTemplateTree) {
+      return null
+    }
+
+    const applyOverrides = (node: BuilderNode, overrides: Record<string, unknown>): BuilderNode => {
+      const overrideValue = overrides[node.id]
+      const override = overrideValue && typeof overrideValue === 'object' && !Array.isArray(overrideValue)
+        ? overrideValue as Record<string, unknown>
+        : null
+      const { items: overrideItems, id: _id, type: _type, ...overrideProps } = override ?? {}
+      const baseItems = Array.isArray(overrideItems) ? overrideItems as BuilderNode[] : node.items
+      const nextItems = Array.isArray(baseItems)
+        ? baseItems.map(child => applyOverrides(child, overrides))
+        : undefined
+
+      return {
+        ...node,
+        ...overrideProps,
+        ...(Array.isArray(baseItems) ? { items: nextItems } : {}),
+      }
+    }
+
+    const applyCollapsed = (node: BuilderNode): BuilderNode => {
+      const collapsedOverride = templateSubtreeCollapsed[node.id]
+      const nextItems = node.items?.map(child => applyCollapsed(child))
+      return {
+        ...node,
+        ...(collapsedOverride === undefined ? {} : { collapsed: collapsedOverride }),
+        ...(nextItems ? { items: nextItems } : {}),
+      }
+    }
+
+    const nextRoot = Object.keys(templateNodeOverrides).length > 0
+      ? applyOverrides(selectedTemplateTree, templateNodeOverrides)
+      : selectedTemplateTree
+
+    return Object.keys(templateSubtreeCollapsed).length > 0
+      ? applyCollapsed(nextRoot)
+      : nextRoot
+  }, [isTemplateSubtreeVisible, selectedTemplateTree, templateNodeOverrides, templateSubtreeCollapsed])
+  const templateSubtreeSelectedId = useMemo(() => {
+    if (!templateSubtreeRoot || !selectedTemplateNode) {
+      return null
+    }
+
+    if (!templateNodeSelection || templateNodeSelection.hostId !== selectedTemplateNode.id) {
+      return templateSubtreeRoot.id
+    }
+
+    const isValidSelection = Boolean(findNodeById(templateSubtreeRoot, templateNodeSelection.selectedId))
+    return isValidSelection ? templateNodeSelection.selectedId : templateSubtreeRoot.id
+  }, [selectedTemplateNode, templateNodeSelection, templateSubtreeRoot])
+  const templateNodeEntry = templateSubtreeRoot && selectedTemplateNode
+    ? templateNodeOverrides
+    : null
 
   const previewEntries = useMemo<BuilderEntry[]>(() => {
     if (mode === 'entry') {
@@ -96,11 +190,94 @@ function Builder() {
       templates: serializedTree.templates,
       entries: previewEntries,
       variables: serializedTree.variables,
-    }
+    } as BduiComponentProps
   }, [actionsRegistry, previewEntries, serializedTree])
 
   if (!activeTree) {
     return null
+  }
+
+  /**
+   * Обновляет overrides для переиспользуемого шаблона.
+   */
+  const updateTemplateNodeOverrides = (updater: (current: Record<string, unknown>) => Record<string, unknown>) => {
+    if (!selectedTemplateNode) {
+      return
+    }
+
+    if (mode === 'entry') {
+      if (selectedEntryIndexSafe === null) {
+        return
+      }
+
+      setEntries(currentEntries => currentEntries.map((entry, index) => {
+        if (index !== selectedEntryIndexSafe) {
+          return entry
+        }
+
+        const currentValue = entry[selectedTemplateNode.id]
+        const safeValue = currentValue && typeof currentValue === 'object' && !Array.isArray(currentValue)
+          ? currentValue as Record<string, unknown>
+          : {}
+
+        return {
+          ...entry,
+          [selectedTemplateNode.id]: updater(safeValue),
+        }
+      }))
+      return
+    }
+
+    setTemplates((currentTemplates) => {
+      const currentTree = currentTemplates[activeTemplateName]
+      if (!currentTree) {
+        return currentTemplates
+      }
+
+      return {
+        ...currentTemplates,
+        [activeTemplateName]: updateNodeById(currentTree, selectedTemplateNode.id, (node) => {
+          const currentOverrides = Object.fromEntries(
+            Object.entries(node).filter(([key]) => !['id', 'type', 'items', 'collapsed', 'template_name'].includes(key)),
+          )
+          return {
+            ...node,
+            ...updater(currentOverrides),
+          }
+        }),
+      }
+    })
+  }
+
+  /**
+   * Сохраняет items для контейнеров выбранного шаблона.
+   */
+  const updateTemplateInstanceItems = (nextRoot: BuilderNode, containerIds: string[]) => {
+    updateTemplateNodeOverrides((currentOverrides) => {
+      const nextOverrides = { ...currentOverrides }
+
+      for (const containerId of containerIds) {
+        const container = findNodeById(nextRoot, containerId)?.node
+        if (!container || !builderComponentsByType[container.type]?.isContainer) {
+          continue
+        }
+
+        const baseNode = selectedTemplateTree ? findNodeById(selectedTemplateTree, containerId)?.node : null
+        const currentOverride = nextOverrides[containerId]
+        const safeOverride = currentOverride && typeof currentOverride === 'object' && !Array.isArray(currentOverride)
+          ? currentOverride as Record<string, unknown>
+          : {}
+
+        nextOverrides[containerId] = {
+          ...safeOverride,
+          ...(baseNode?.id ? { id: baseNode.id } : {}),
+          ...(baseNode?.type ? { type: baseNode.type } : {}),
+          items: container.items ?? [],
+        }
+      }
+
+      return nextOverrides
+    })
   }
 
   /**
@@ -134,6 +311,67 @@ function Builder() {
   }
 
   /**
+   * Добавляет новый элемент в instance-items переиспользуемого шаблона.
+   */
+  const handleAddTemplateInstanceComponent = (type: BuilderComponentType) => {
+    if (!templateSubtreeRoot || !selectedTemplateNode) {
+      return
+    }
+
+    const baseRoot = templateSubtreeRoot
+
+    const newNode = createBuilderNode(type)
+    const selectedLocation = templateSubtreeSelectedId
+      ? findNodeById(baseRoot, templateSubtreeSelectedId)
+      : null
+    const targetId = selectedLocation && builderComponentsByType[selectedLocation.node.type].isContainer
+      ? selectedLocation.node.id
+      : (selectedLocation?.parent?.id ?? baseRoot.id)
+
+    const nextRoot = appendChildNode(baseRoot, targetId, newNode)
+    updateTemplateInstanceItems(nextRoot, [targetId])
+    setTemplateNodeSelection({
+      hostId: selectedTemplateNode.id,
+      selectedId: newNode.id,
+    })
+  }
+
+  /**
+   * Добавляет новый элемент в дерево выбранного подшаблона.
+   */
+  const handleAddTemplateSubtreeComponent = (type: BuilderComponentType) => {
+    if (!selectedTemplateNodeName || !selectedTemplateNode) {
+      return
+    }
+
+    const newNode = createBuilderNode(type)
+
+    setTemplates((currentTemplates) => {
+      const currentTree = currentTemplates[selectedTemplateNodeName]
+      if (!currentTree) {
+        return currentTemplates
+      }
+
+      const selectedLocation = templateSubtreeSelectedId
+        ? findNodeById(currentTree, templateSubtreeSelectedId)
+        : null
+      const targetId = selectedLocation && builderComponentsByType[selectedLocation.node.type].isContainer
+        ? selectedLocation.node.id
+        : (selectedLocation?.parent?.id ?? currentTree.id)
+
+      return {
+        ...currentTemplates,
+        [selectedTemplateNodeName]: appendChildNode(currentTree, targetId, newNode),
+      }
+    })
+
+    setTemplateNodeSelection({
+      hostId: selectedTemplateNode.id,
+      selectedId: newNode.id,
+    })
+  }
+
+  /**
    * Обновляет свойства выбранного узла.
    */
   const handleUpdateNode = (nodeId: string, nextValues: Record<string, unknown>) => {
@@ -149,6 +387,175 @@ function Builder() {
           ...node,
           ...nextValues,
         })),
+      }
+    })
+  }
+
+  /**
+   * Обновляет свойства узла внутри выбранного подшаблона.
+   */
+  const handleUpdateTemplateSubtreeNode = (nodeId: string, nextValues: Record<string, unknown>) => {
+    if (!selectedTemplateNodeName) {
+      return
+    }
+
+    setTemplates((currentTemplates) => {
+      const currentTree = currentTemplates[selectedTemplateNodeName]
+      if (!currentTree) {
+        return currentTemplates
+      }
+
+      return {
+        ...currentTemplates,
+        [selectedTemplateNodeName]: updateNodeById(currentTree, nodeId, (node) => {
+          return {
+            ...node,
+            ...nextValues,
+          }
+        }),
+      }
+    })
+  }
+
+  /**
+   * Обновляет свойства узла в instance-items шаблона (entry режим).
+   */
+  const handleUpdateTemplateInstanceNode = (nodeId: string, nextValues: Record<string, unknown>) => {
+    if (!templateSubtreeRoot || !selectedTemplateNode) {
+      return
+    }
+
+    const location = findNodeById(templateSubtreeRoot, nodeId)
+    if (!location) {
+      return
+    }
+
+    const nextRoot = updateNodeById(templateSubtreeRoot, nodeId, node => ({
+      ...node,
+      ...nextValues,
+    }))
+    const parentId = location.parent?.id ?? templateSubtreeRoot.id
+    updateTemplateInstanceItems(nextRoot, [parentId])
+
+    updateTemplateNodeOverrides((currentOverrides) => {
+      if (!(nodeId in currentOverrides)) {
+        return currentOverrides
+      }
+
+      const nextOverrides = { ...currentOverrides }
+      delete nextOverrides[nodeId]
+      return nextOverrides
+    })
+  }
+
+  /**
+   * Обновляет значения узла-шаблона (настройки вложенных узлов).
+   */
+  const handleUpdateTemplateNodeEntry = (nodeId: string, nextEntry: BuilderEntry) => {
+    setTemplates((currentTemplates) => {
+      const currentTree = currentTemplates[activeTemplateName]
+      if (!currentTree) {
+        return currentTemplates
+      }
+
+      const { id: _entryId, ...entryValues } = nextEntry
+
+      return {
+        ...currentTemplates,
+        [activeTemplateName]: updateNodeById(currentTree, nodeId, node => ({
+          ...node,
+          ...entryValues,
+        })),
+      }
+    })
+  }
+
+  /**
+   * Обновляет значения вложенного шаблона внутри entry.
+   */
+  const handleUpdateTemplateNodeEntryInEntry = (
+    entryIndex: number | null,
+    nodeId: string,
+    nextEntry: BuilderEntry,
+  ) => {
+    if (entryIndex === null) {
+      return
+    }
+
+    setEntries(currentEntries => currentEntries.map((entry, index) => {
+      if (index !== entryIndex) {
+        return entry
+      }
+
+      const { id: _entryId, ...entryValues } = nextEntry
+      const nextNestedEntry = entryValues as Record<string, unknown>
+
+      return {
+        ...entry,
+        [nodeId]: nextNestedEntry,
+      }
+    }))
+  }
+
+  /**
+   * Удаляет узел из instance-items переиспользуемого шаблона.
+   */
+  const handleRemoveTemplateInstanceNode = (nodeId: string) => {
+    if (!templateSubtreeRoot || !selectedTemplateNode) {
+      return
+    }
+
+    const baseRoot = templateSubtreeRoot
+    if (nodeId === baseRoot.id) {
+      return
+    }
+
+    const location = findNodeById(baseRoot, nodeId)
+    if (!location) {
+      return
+    }
+
+    if (templateSubtreeSelectedId === nodeId) {
+      setTemplateNodeSelection({
+        hostId: selectedTemplateNode.id,
+        selectedId: location.parent?.id ?? baseRoot.id,
+      })
+    }
+
+    const nextRoot = removeNodeById(baseRoot, nodeId)
+    const parentId = location.parent?.id ?? baseRoot.id
+    updateTemplateInstanceItems(nextRoot, [parentId])
+  }
+
+  /**
+   * Удаляет узел из дерева выбранного подшаблона.
+   */
+  const handleRemoveTemplateSubtreeNode = (nodeId: string) => {
+    if (!selectedTemplateNodeName || !selectedTemplateNode) {
+      return
+    }
+
+    setTemplates((currentTemplates) => {
+      const currentTree = currentTemplates[selectedTemplateNodeName]
+      if (!currentTree || nodeId === currentTree.id) {
+        return currentTemplates
+      }
+
+      const location = findNodeById(currentTree, nodeId)
+      if (!location) {
+        return currentTemplates
+      }
+
+      if (templateSubtreeSelectedId === nodeId) {
+        setTemplateNodeSelection({
+          hostId: selectedTemplateNode.id,
+          selectedId: location.parent?.id ?? currentTree.id,
+        })
+      }
+
+      return {
+        ...currentTemplates,
+        [selectedTemplateNodeName]: removeNodeById(currentTree, nodeId),
       }
     })
   }
@@ -188,6 +595,40 @@ function Builder() {
   }
 
   /**
+   * Переключает сворачивание узла в instance-items шаблона.
+   */
+  const handleCollapseTemplateInstanceNode = (nodeId: string) => {
+    const currentCollapsed = templateSubtreeRoot
+      ? findNodeById(templateSubtreeRoot, nodeId)?.node.collapsed ?? false
+      : false
+    setTemplateSubtreeCollapsed(current => ({
+      ...current,
+      [nodeId]: !currentCollapsed,
+    }))
+  }
+
+  /**
+   * Переключает сворачивание узла в выбранном подшаблоне.
+   */
+  const handleCollapseTemplateSubtreeNode = (nodeId: string) => {
+    if (!selectedTemplateNodeName) {
+      return
+    }
+
+    setTemplates((currentTemplates) => {
+      const currentTree = currentTemplates[selectedTemplateNodeName]
+      if (!currentTree) {
+        return currentTemplates
+      }
+
+      return {
+        ...currentTemplates,
+        [selectedTemplateNodeName]: toggleNodeCollapsed(currentTree, nodeId),
+      }
+    })
+  }
+
+  /**
    * Переключает сворачивание узла в дереве.
    */
   const handleCollapse = (nodeId: string) => {
@@ -200,6 +641,39 @@ function Builder() {
       return {
         ...currentTemplates,
         [activeTemplateName]: toggleNodeCollapsed(currentTree, nodeId),
+      }
+    })
+  }
+
+  /**
+   * Перемещает узлы в instance-items переиспользуемого шаблона.
+   */
+  const handleSwapTemplateInstanceNode = (fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => {
+    if (!templateSubtreeRoot) {
+      return
+    }
+
+    const nextRoot = moveNode(templateSubtreeRoot, fromParentId, fromIndex, toParentId, toIndex)
+    updateTemplateInstanceItems(nextRoot, [fromParentId, toParentId])
+  }
+
+  /**
+   * Перемещает узлы внутри выбранного подшаблона.
+   */
+  const handleSwapTemplateSubtreeNode = (fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => {
+    if (!selectedTemplateNodeName) {
+      return
+    }
+
+    setTemplates((currentTemplates) => {
+      const currentTree = currentTemplates[selectedTemplateNodeName]
+      if (!currentTree) {
+        return currentTemplates
+      }
+
+      return {
+        ...currentTemplates,
+        [selectedTemplateNodeName]: moveNode(currentTree, fromParentId, fromIndex, toParentId, toIndex),
       }
     })
   }
@@ -255,6 +729,7 @@ function Builder() {
     setSelectedId(templates[templateName]?.id ?? selectedId)
     setMode('template')
     setInspectorTarget('node')
+    setShowTemplateSubtree(false)
   }
 
   /**
@@ -271,6 +746,7 @@ function Builder() {
     setSelectedId(newTemplate.id)
     setMode('template')
     setInspectorTarget('node')
+    setShowTemplateSubtree(false)
   }
 
   /**
@@ -343,6 +819,7 @@ function Builder() {
     setSelectedEntryIndex(entryIndex)
     setMode('entry')
     setInspectorTarget('entry')
+    setShowTemplateSubtree(false)
   }
 
   /**
@@ -488,6 +965,10 @@ function Builder() {
                     setMode(value)
                     if (value === 'template') {
                       setInspectorTarget('node')
+                      setShowTemplateSubtree(false)
+                    }
+                    else {
+                      setShowTemplateSubtree(false)
                     }
                   }
                 }}
@@ -507,18 +988,47 @@ function Builder() {
                       onRemoveTemplate={handleRemoveTemplate}
                     />
                     <TreeExplorer
-                      root={activeTree}
-                      selectedId={selectedIdSafe}
+                      root={templateSubtreeRoot ?? activeTree}
+                      selectedId={templateSubtreeRoot ? (templateSubtreeSelectedId ?? templateSubtreeRoot.id) : selectedIdSafe}
                       onSelect={(nodeId) => {
+                        if (templateSubtreeRoot && selectedTemplateNode) {
+                          setTemplateNodeSelection({
+                            hostId: selectedTemplateNode.id,
+                            selectedId: nodeId,
+                          })
+                          setInspectorTarget('node')
+                          return
+                        }
+
+                        const nextNode = findNodeById(activeTree, nodeId)?.node
+                        const templateName = nextNode?.type === 'template' && typeof nextNode.template_name === 'string'
+                          ? nextNode.template_name
+                          : ''
+                        const templateTree = templateName ? templates[templateName] : null
+
                         setSelectedId(nodeId)
                         setInspectorTarget('node')
+
+                        if (nextNode?.type === 'template' && templateTree) {
+                          setShowTemplateSubtree(true)
+                          setTemplateSubtreeCollapsed({})
+                          setTemplateNodeSelection({
+                            hostId: nextNode.id,
+                            selectedId: templateTree.id,
+                          })
+                          return
+                        }
+
+                        setShowTemplateSubtree(false)
                       }}
-                      onSwap={handleSwapNode}
-                      onRemove={handleRemoveNode}
-                      onCollapse={handleCollapse}
-                      onAdd={handleAddComponent}
-                      activeTemplateName={activeTemplateName}
+                      onSwap={templateSubtreeRoot ? handleSwapTemplateSubtreeNode : handleSwapNode}
+                      onRemove={templateSubtreeRoot ? handleRemoveTemplateSubtreeNode : handleRemoveNode}
+                      onCollapse={templateSubtreeRoot ? handleCollapseTemplateSubtreeNode : handleCollapse}
+                      onAdd={templateSubtreeRoot ? handleAddTemplateSubtreeComponent : handleAddComponent}
+                      activeTemplateName={templateSubtreeRoot ? selectedTemplateNodeName : activeTemplateName}
                       mode="template"
+                      contextLabel={templateSubtreeRoot ? 'Шаблон:' : undefined}
+                      onBack={templateSubtreeRoot ? () => setShowTemplateSubtree(false) : undefined}
                     />
                   </div>
                 </TabsContent>
@@ -533,18 +1043,40 @@ function Builder() {
                       onReorderEntries={handleReorderEntries}
                     />
                     <TreeExplorer
-                      root={activeTree}
-                      selectedId={selectedIdSafe}
+                      root={templateSubtreeRoot ?? activeTree}
+                      selectedId={templateSubtreeRoot ? (templateSubtreeSelectedId ?? templateSubtreeRoot.id) : selectedIdSafe}
                       onSelect={(nodeId) => {
+                        if (templateSubtreeRoot && selectedTemplateNode) {
+                          setTemplateNodeSelection({
+                            hostId: selectedTemplateNode.id,
+                            selectedId: nodeId,
+                          })
+                          setInspectorTarget('node')
+                          return
+                        }
+
                         setSelectedId(nodeId)
                         setInspectorTarget('node')
+                        const nextNode = findNodeById(activeTree, nodeId)?.node
+                        const canOpenTemplate = nextNode?.type === 'template'
+                          && typeof nextNode.template_name === 'string'
+                          && Boolean(templates[nextNode.template_name])
+                        if (canOpenTemplate) {
+                          setShowTemplateSubtree(true)
+                          setTemplateSubtreeCollapsed({})
+                        }
+                        else {
+                          setShowTemplateSubtree(false)
+                        }
                       }}
-                      onSwap={handleSwapNode}
-                      onRemove={handleRemoveNode}
-                      onCollapse={handleCollapse}
-                      onAdd={handleAddComponent}
-                      activeTemplateName={activeTemplateName}
-                      mode="entry"
+                      onSwap={templateSubtreeRoot ? handleSwapTemplateInstanceNode : handleSwapNode}
+                      onRemove={templateSubtreeRoot ? handleRemoveTemplateInstanceNode : handleRemoveNode}
+                      onCollapse={templateSubtreeRoot ? handleCollapseTemplateInstanceNode : handleCollapse}
+                      onAdd={templateSubtreeRoot ? handleAddTemplateInstanceComponent : handleAddComponent}
+                      activeTemplateName={templateSubtreeRoot ? selectedTemplateNodeName : activeTemplateName}
+                      mode={templateSubtreeRoot ? 'template' : 'entry'}
+                      contextLabel={templateSubtreeRoot ? 'Шаблон:' : undefined}
+                      onBack={templateSubtreeRoot ? () => setShowTemplateSubtree(false) : undefined}
                     />
                   </div>
                 </TabsContent>
@@ -561,15 +1093,29 @@ function Builder() {
           <ResizablePanel defaultSize={20} minSize={18}>
             <aside className={styles.rightColumn}>
               <InspectorPanel
-                root={activeTree}
-                selectedId={selectedIdSafe}
-                onUpdate={handleUpdateNode}
-                entry={selectedEntry}
-                entryIndex={selectedEntryIndexSafe}
-                onUpdateEntry={handleUpdateEntry}
+                root={templateSubtreeRoot ?? activeTree}
+                selectedId={templateSubtreeRoot ? (templateSubtreeSelectedId ?? templateSubtreeRoot.id) : selectedIdSafe}
+                onUpdate={templateSubtreeRoot
+                  ? (mode === 'entry' ? handleUpdateTemplateInstanceNode : handleUpdateTemplateSubtreeNode)
+                  : handleUpdateNode}
+                entry={templateSubtreeRoot && templateNodeEntry
+                  ? (templateNodeEntry as BuilderEntry)
+                  : selectedEntry}
+                entryIndex={templateSubtreeRoot ? (mode === 'entry' ? selectedEntryIndexSafe : 0) : selectedEntryIndexSafe}
+                onUpdateEntry={templateSubtreeRoot && selectedTemplateNode
+                  ? (_entryIndex, nextEntry) => {
+                      if (mode === 'entry') {
+                        handleUpdateTemplateNodeEntryInEntry(selectedEntryIndexSafe, selectedTemplateNode.id, nextEntry)
+                        return
+                      }
+
+                      handleUpdateTemplateNodeEntry(selectedTemplateNode.id, nextEntry)
+                    }
+                  : handleUpdateEntry}
                 templates={Object.keys(templates)}
-                mode={mode}
+                mode={mode === 'entry' ? 'entry' : 'template'}
                 target={inspectorTarget}
+                activeTemplateName={templateSubtreeRoot ? selectedTemplateNodeName : activeTemplateName}
               />
             </aside>
           </ResizablePanel>

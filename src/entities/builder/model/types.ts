@@ -28,6 +28,10 @@ export interface BuilderPropOption {
    * Подсказка, которая объясняет назначение опции.
    */
   description?: string
+  /**
+   * Признак недоступного варианта для выбора.
+   */
+  disabled?: boolean
 }
 
 /**
@@ -120,6 +124,10 @@ export interface BuilderNode {
    */
   type: BuilderComponentType
   /**
+   * Имя шаблона, если узел является ссылкой на другой template.
+   */
+  template_name?: string
+  /**
    * Дочерние элементы для контейнерных узлов.
    */
   items?: BuilderNode[]
@@ -139,8 +147,13 @@ export interface BuilderNode {
 export interface BuilderTemplateNode {
   /**
    * Тип компонента, который должен быть отрендерен.
+   * Не используется, если задано поле template_name.
    */
-  type: BuilderComponentType
+  type?: BuilderComponentType
+  /**
+   * Имя шаблона для переиспользования, заменяет поле type.
+   */
+  template_name?: string
   /**
    * Идентификатор узла, используемый для привязки в entries.
    */

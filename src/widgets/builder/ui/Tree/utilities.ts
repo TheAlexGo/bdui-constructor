@@ -75,7 +75,7 @@ export function getProjection(
   }
 }
 
-function getMaxDepth({ previousItem}: { previousItem: FlattenedItem }) {
+function getMaxDepth({ previousItem}: { previousItem: FlattenedItem | undefined }) {
   if (previousItem) {
     return previousItem.depth + 1
   }
@@ -83,7 +83,7 @@ function getMaxDepth({ previousItem}: { previousItem: FlattenedItem }) {
   return 0
 }
 
-function getMinDepth({ nextItem}: { nextItem: FlattenedItem }) {
+function getMinDepth({ nextItem}: { nextItem: FlattenedItem | undefined }) {
   if (nextItem) {
     return nextItem.depth
   }
@@ -109,8 +109,11 @@ export function flattenTree(items: TreeItems): FlattenedItem[] {
   return flatten(items)
 }
 
-export function buildTree(flattenedItems: FlattenedItem[]): TreeItems {
-  const root: TreeItem = { id: 'root', type: 'container', title: 'Главный контейнер', items: [] }
+/**
+ * Восстанавливает иерархическое дерево из плоского списка.
+ */
+export function buildTree(flattenedItems: FlattenedItem[], rootTitle = 'root'): TreeItems {
+  const root: TreeItem = { id: 'root', type: 'container', title: rootTitle, items: [] }
   const nodes: Record<string, TreeItem> = { [root.id]: root }
   const items = flattenedItems.map(item => ({ ...item, items: [] }))
 
@@ -119,8 +122,9 @@ export function buildTree(flattenedItems: FlattenedItem[]): TreeItems {
     const parentId = item.parentId ?? root.id
     const parent = nodes[parentId] ?? findItem(items, parentId) ?? root
 
-    nodes[id] = { id, items: itemChildren, type, title: item.title }
-    parent.items.push(item)
+    const node = { id, items: itemChildren, type, title: item.title }
+    nodes[id] = node
+    parent.items.push(node)
   }
 
   return root.items
