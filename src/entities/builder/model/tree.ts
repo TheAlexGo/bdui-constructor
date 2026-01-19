@@ -169,7 +169,7 @@ export function moveNode(root: BuilderNode, fromParentId: string, fromIndex: num
     return root
   }
   const toMeta = builderComponentsByType[toLocation.node.type]
-  if (!toMeta?.isContainer) {
+  if (!toMeta.isContainer) {
     return root
   }
 
@@ -253,15 +253,5 @@ export function createDefaultTree(): BuilderNode {
   return {
     ...root,
     items: [input, button],
-  }
-}
-
-/**
- * Создает глубокую копию узла конструктора без изменения идентификаторов.
- */
-export function cloneBuilderNode(node: BuilderNode): BuilderNode {
-  return {
-    ...node,
-    items: node.items?.map(child => cloneBuilderNode(child)),
   }
 }

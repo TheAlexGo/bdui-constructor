@@ -43,7 +43,7 @@ export function JsonPanel({ serializedTree, onCopy, onOpenLoad, copyError }: Jso
           </Button>
         </div>
         {copyError && <p className={styles.errorText}>{copyError}</p>}
-        <Textarea className={styles.jsonTextarea} value={jsonValue} readOnly aria-label="JSON-дерево" />
+        <Textarea className={styles.jsonTextarea} value={jsonValue} readOnly />
       </CardContent>
     </Card>
   )

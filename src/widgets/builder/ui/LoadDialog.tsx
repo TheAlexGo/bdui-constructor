@@ -71,7 +71,6 @@ export function LoadDialog({ open, onOpenChange, onLoad, errorMessage }: LoadDia
       const text = await file.text()
       setTextValue(text)
       setFileName(file.name)
-      event.currentTarget.value = ''
     }
     catch {
       setFileError('Не удалось прочитать файл. Попробуйте выбрать другой файл.')
