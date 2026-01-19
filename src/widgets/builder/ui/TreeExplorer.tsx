@@ -1,7 +1,6 @@
 import type { BuilderComponentType, BuilderNode } from '@/entities/builder'
 import type { TreeItem } from '@/widgets/builder/ui/Tree/types.ts'
 
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { builderComponentsByType } from '@/entities/builder'
@@ -46,24 +45,12 @@ interface TreeExplorerProps {
    * Режим панели структуры.
    */
   mode: 'template' | 'entry'
-  /**
-   * Контекстная подпись выбранного шаблона.
-   */
-  contextLabel?: string
-  /**
-   * Коллбек возврата к основной структуре.
-   */
-  onBack?: () => void
 }
 
 /**
  * Возвращает подпись для узла дерева на основе его типа и свойств.
  */
 function getNodeLabel(node: BuilderNode): string {
-  if (node.type === 'template') {
-    return node.template_name ? `Шаблон: ${node.template_name}` : 'Шаблон'
-  }
-
   if (node.type === 'button') {
     return String(node.label ?? 'Кнопка')
   }
@@ -88,12 +75,9 @@ export function TreeExplorer({
   onAdd,
   activeTemplateName,
   mode,
-  contextLabel,
-  onBack,
 }: TreeExplorerProps) {
   const isTemplateMode = mode === 'template'
-  const hasHeaderActions = isTemplateMode || Boolean(onBack)
-  const resolvedContextLabel = contextLabel ?? (isTemplateMode ? '' : 'Шаблон entry:')
+  const hasHeaderActions = isTemplateMode
 
   return (
     <Card className={`${styles.panel} ${styles.panelFill} ${styles.treePanel}`}>
@@ -102,19 +86,14 @@ export function TreeExplorer({
           <CardTitle>Структура</CardTitle>
           {hasHeaderActions && (
             <div className={styles.panelHeaderActions}>
-              {onBack && (
-                <Button size="sm" variant="ghost" onClick={onBack}>
-                  Назад
-                </Button>
-              )}
-              {isTemplateMode && <RegistryPalette onAdd={onAdd} />}
+              <RegistryPalette onAdd={onAdd} />
             </div>
           )}
         </div>
-        {resolvedContextLabel && (
+        {!isTemplateMode && (
           <div className={styles.templateRow}>
             <div className={styles.entriesHint}>
-              {resolvedContextLabel}
+              Шаблон entry:
               {' '}
               {activeTemplateName || 'не выбран'}
             </div>

@@ -1,8 +1,7 @@
 import type { ChangeEvent } from 'react'
-import type { BuilderPropSchema } from '@/entities/builder'
 
+import type { BuilderPropSchema } from '@/entities/builder'
 import { ChevronDown, Trash2 } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
@@ -18,18 +17,8 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import styles from './Builder.module.css'
 
-const shadowIdKey = '__shadowId'
-
-/**
- * Создает стабильный идентификатор для тени.
- */
-function createShadowId() {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID()
-  }
-
-  return `shadow-${Date.now()}-${Math.random().toString(16).slice(2)}`
-}
+const shadowKeyMap = new WeakMap<object, string>()
+let shadowKeySeed = 0
 
 interface PropFieldProps {
   /**
@@ -161,6 +150,10 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
    * Обновляет числовые параметры SizeSpec.
    */
   const handleSizeFieldChange = (nextValue: number | undefined) => {
+    if (!sizeType) {
+      return
+    }
+
     const nextSize = {
       type: sizeType,
     } as Record<string, unknown>
@@ -175,42 +168,15 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
     onChange(schema.key, nextSize)
   }
 
-  const shadowItems = useMemo(() => {
-    return schema.control === 'shadow' && Array.isArray(value)
-      ? value.filter(item => item && typeof item === 'object') as Array<Record<string, unknown>>
-      : []
-  }, [schema.control, value])
-
-  useEffect(() => {
-    if (schema.control !== 'shadow' || !Array.isArray(value)) {
-      return
-    }
-
-    const needsShadowId = shadowItems.some(item => typeof item[shadowIdKey] !== 'string')
-    if (!needsShadowId) {
-      return
-    }
-
-    const nextValue = shadowItems.map((item) => {
-      if (typeof item[shadowIdKey] === 'string') {
-        return item
-      }
-
-      return {
-        ...item,
-        [shadowIdKey]: createShadowId(),
-      }
-    })
-
-    onChange(schema.key, nextValue)
-  }, [onChange, schema.control, schema.key, shadowItems, value])
+  const shadowItems = schema.control === 'shadow' && Array.isArray(value)
+    ? value.filter(item => item && typeof item === 'object') as Array<Record<string, unknown>>
+    : []
 
   /**
    * Добавляет новую тень со стартовыми значениями.
    */
   const handleShadowAdd = () => {
     const nextShadow = {
-      [shadowIdKey]: createShadowId(),
       mode: 'outset',
       x: 0,
       y: 0,
@@ -242,11 +208,8 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
         return item
       }
 
-      const shadowId = typeof item[shadowIdKey] === 'string' ? item[shadowIdKey] : createShadowId()
-
       return {
         ...item,
-        [shadowIdKey]: shadowId,
         [field]: nextValue,
       }
     })
@@ -262,7 +225,6 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
         return item
       }
 
-      const shadowId = typeof item[shadowIdKey] === 'string' ? item[shadowIdKey] : createShadowId()
       const currentColor = normalizeColorValue(item.color)
       const nextColor = { ...currentColor }
       if (nextValue.trim() === '') {
@@ -274,7 +236,6 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
 
       return {
         ...item,
-        [shadowIdKey]: shadowId,
         color: nextColor,
       }
     })
@@ -390,7 +351,7 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
               <SelectContent>
                 {options.length > 0
                   ? options.map(option => (
-                      <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+                      <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
                     ))
@@ -682,5 +643,13 @@ function normalizeColorValue(value: unknown) {
  * Генерирует ключ для элемента тени, избегая index-key.
  */
 function getShadowKey(item: Record<string, unknown>) {
-  return typeof item[shadowIdKey] === 'string' ? String(item[shadowIdKey]) : createShadowId()
+  const existing = shadowKeyMap.get(item)
+  if (existing) {
+    return existing
+  }
+
+  shadowKeySeed += 1
+  const nextKey = `shadow-${shadowKeySeed}`
+  shadowKeyMap.set(item, nextKey)
+  return nextKey
 }

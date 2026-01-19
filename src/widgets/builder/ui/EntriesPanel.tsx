@@ -12,22 +12,10 @@ import {
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Trash2 } from 'lucide-react'
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import styles from './Builder.module.css'
-
-/**
- * Создает стабильный id для entries, у которых он отсутствует.
- */
-function createFallbackEntryId() {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID()
-  }
-
-  return `entry-${Date.now()}-${Math.random().toString(16).slice(2)}`
-}
 
 interface EntriesPanelProps {
   /**
@@ -68,21 +56,7 @@ export function EntriesPanel({
   onReorderEntries,
 }: EntriesPanelProps) {
   const canRemove = entries.length > 1
-  const [entryIdMap] = useState(() => new WeakMap<BuilderEntry, string>())
-  const entryIds = entries.map((entry) => {
-    if (entry.id) {
-      return entry.id
-    }
-
-    const existing = entryIdMap.get(entry)
-    if (existing) {
-      return existing
-    }
-
-    const nextId = createFallbackEntryId()
-    entryIdMap.set(entry, nextId)
-    return nextId
-  })
+  const entryIds = entries.map((entry, index) => entry.id ?? `${entry.template_name}-${index}`)
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -132,8 +106,8 @@ export function EntriesPanel({
                 <div className={styles.entriesListInner}>
                   {entries.map((entry, index) => (
                     <EntryItem
-                      key={entryIds[index]}
-                      id={entryIds[index]}
+                      key={entry.id ?? `${entry.template_name}-${index}`}
+                      id={entry.id ?? `${entry.template_name}-${index}`}
                       isActive={index === selectedEntryIndex}
                       title={`Entry ${index + 1}`}
                       template={entry.template_name}
@@ -203,7 +177,6 @@ function EntryItem({ id, isActive, title, template, canRemove, onSelect, onRemov
     transition,
     opacity: isDragging ? 0.7 : undefined,
   }
-  const { onKeyDown: onDndKeyDown, ...dndListeners } = listeners ?? {}
 
   return (
     <div
@@ -216,11 +189,9 @@ function EntryItem({ id, isActive, title, template, canRemove, onSelect, onRemov
           event.preventDefault()
           onSelect()
         }
-
-        onDndKeyDown?.(event)
       }}
       {...attributes}
-      {...dndListeners}
+      {...listeners}
     >
       <div className={styles.entryContent}>
         <div className={styles.entryTitle}>{title}</div>
