@@ -1,5 +1,6 @@
 import type { BuilderEntry } from '@/entities/builder'
 import { BDUIRenderer } from '@ok/bdui-renderer'
+import classNames from 'classnames'
 
 import { useCallback, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -372,7 +373,7 @@ function Builder() {
 
       <div className={styles.layout}>
         <ResizablePanelGroup orientation="horizontal" className={styles.mainPanels}>
-          <ResizablePanel defaultSize={20} minSize={18}>
+          <ResizablePanel defaultSize={20} minSize={280}>
             <aside className={styles.leftColumn}>
               <Tabs
                 value={mode}
@@ -384,75 +385,85 @@ function Builder() {
                   <TabsTrigger value="entry">Entries</TabsTrigger>
                 </TabsList>
                 <TabsContent value="template" className={styles.tabContent}>
-                  <div className={styles.entriesLayout}>
-                    <TemplatesPanel
-                      templates={templatesList}
-                      selectedTemplate={selectedTemplate}
-                      onSelectTemplate={handleSelectTemplate}
-                      onCreateTemplate={handleCreateTemplate}
-                      onRemoveTemplate={handleRemoveTemplate}
-                    />
-                    <TreeExplorer
-                      root={activeTree}
-                      selectedId={selectedIdSafe}
-                      onSelect={handleSelectNode}
-                      onSwap={handleSwapNode}
-                      onRemove={handleRemoveNode}
-                      onCollapse={handleCollapse}
-                      onAdd={handleAddComponent}
-                      onAddTemplateRef={handleAddTemplateRef}
-                      templates={templatesList}
-                      bannedTemplates={bannedTemplates}
-                      activeTemplateName={activeTemplateName}
-                      mode="template"
-                      allowStructureEditing={allowStructureEditing}
-                      breadcrumbs={breadcrumbs}
-                      onNavigateBack={visibleContextStack.length > 1 ? navigateBack : undefined}
-                      onEditTemplateRef={enterOverride}
-                    />
-                  </div>
+                  <ResizablePanelGroup orientation="vertical">
+                    <ResizablePanel defaultSize={35} minSize={180}>
+                      <TemplatesPanel
+                        templates={templatesList}
+                        selectedTemplate={selectedTemplate}
+                        onSelectTemplate={handleSelectTemplate}
+                        onCreateTemplate={handleCreateTemplate}
+                        onRemoveTemplate={handleRemoveTemplate}
+                      />
+                    </ResizablePanel>
+                    <ResizableHandle withHandle className={classNames(styles.resizeHandle, styles.horizontal)} />
+                    <ResizablePanel defaultSize={65} minSize={270}>
+                      <TreeExplorer
+                        root={activeTree}
+                        selectedId={selectedIdSafe}
+                        onSelect={handleSelectNode}
+                        onSwap={handleSwapNode}
+                        onRemove={handleRemoveNode}
+                        onCollapse={handleCollapse}
+                        onAdd={handleAddComponent}
+                        onAddTemplateRef={handleAddTemplateRef}
+                        templates={templatesList}
+                        bannedTemplates={bannedTemplates}
+                        activeTemplateName={activeTemplateName}
+                        mode="template"
+                        allowStructureEditing={allowStructureEditing}
+                        breadcrumbs={breadcrumbs}
+                        onNavigateBack={visibleContextStack.length > 1 ? navigateBack : undefined}
+                        onEditTemplateRef={enterOverride}
+                      />
+                    </ResizablePanel>
+                  </ResizablePanelGroup>
                 </TabsContent>
                 <TabsContent value="entry" className={styles.tabContent}>
-                  <div className={styles.entriesLayout}>
-                    <EntriesPanel
-                      entries={entries}
-                      selectedEntryIndex={selectedEntryIndex}
-                      onSelectEntry={handleSelectEntry}
-                      onAddEntry={handleAddEntry}
-                      onRemoveEntry={handleRemoveEntry}
-                      onReorderEntries={handleReorderEntries}
-                    />
-                    <TreeExplorer
-                      root={activeTree}
-                      selectedId={selectedIdSafe}
-                      onSelect={handleSelectNode}
-                      onSwap={handleSwapNode}
-                      onRemove={handleRemoveNode}
-                      onCollapse={handleCollapse}
-                      onAdd={handleAddComponent}
-                      onAddTemplateRef={handleAddTemplateRef}
-                      templates={templatesList}
-                      bannedTemplates={bannedTemplates}
-                      activeTemplateName={activeTemplateName}
-                      mode="entry"
-                      allowStructureEditing={allowStructureEditing}
-                      breadcrumbs={breadcrumbs}
-                      onNavigateBack={visibleContextStack.length > 1 ? navigateBack : undefined}
-                      onEditTemplateRef={enterOverride}
-                    />
-                  </div>
+                  <ResizablePanelGroup orientation="vertical">
+                    <ResizablePanel defaultSize={35} minSize={180}>
+                      <EntriesPanel
+                        entries={entries}
+                        selectedEntryIndex={selectedEntryIndex}
+                        onSelectEntry={handleSelectEntry}
+                        onAddEntry={handleAddEntry}
+                        onRemoveEntry={handleRemoveEntry}
+                        onReorderEntries={handleReorderEntries}
+                      />
+                    </ResizablePanel>
+                    <ResizableHandle withHandle className={classNames(styles.resizeHandle, styles.horizontal)} />
+                    <ResizablePanel defaultSize={65} minSize={270}>
+                      <TreeExplorer
+                        root={activeTree}
+                        selectedId={selectedIdSafe}
+                        onSelect={handleSelectNode}
+                        onSwap={handleSwapNode}
+                        onRemove={handleRemoveNode}
+                        onCollapse={handleCollapse}
+                        onAdd={handleAddComponent}
+                        onAddTemplateRef={handleAddTemplateRef}
+                        templates={templatesList}
+                        bannedTemplates={bannedTemplates}
+                        activeTemplateName={activeTemplateName}
+                        mode="entry"
+                        allowStructureEditing={allowStructureEditing}
+                        breadcrumbs={breadcrumbs}
+                        onNavigateBack={visibleContextStack.length > 1 ? navigateBack : undefined}
+                        onEditTemplateRef={enterOverride}
+                      />
+                    </ResizablePanel>
+                  </ResizablePanelGroup>
                 </TabsContent>
               </Tabs>
             </aside>
           </ResizablePanel>
           <ResizableHandle withHandle className={styles.resizeHandle} />
-          <ResizablePanel defaultSize={40} className={styles.resizablePanel}>
+          <ResizablePanel defaultSize={40} minSize={400} className={styles.resizablePanel}>
             <PreviewPanel>
               <BDUIRenderer key={JSON.stringify(rendererProps)} {...rendererProps} />
             </PreviewPanel>
           </ResizablePanel>
           <ResizableHandle withHandle className={styles.resizeHandle} />
-          <ResizablePanel defaultSize={20} minSize={18}>
+          <ResizablePanel defaultSize={20} minSize={280}>
             <aside className={styles.rightColumn}>
               <InspectorPanel
                 root={activeTree}

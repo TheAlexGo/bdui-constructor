@@ -1,6 +1,5 @@
 import type { UniqueIdentifier } from '@dnd-kit/core'
 import type { BuilderEntry } from '@/entities/builder'
-
 import {
   closestCenter,
   DndContext,
@@ -9,12 +8,14 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
+
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Trash2 } from 'lucide-react'
+import { CircleQuestionMarkIcon, PlusIcon, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip.tsx'
 import styles from './Builder.module.css'
 
 interface EntriesPanelProps {
@@ -90,15 +91,36 @@ export function EntriesPanel({
   return (
     <Card className={`${styles.panel} ${styles.panelFill} ${styles.entriesPanel}`}>
       <CardHeader>
-        <CardTitle>Entries</CardTitle>
-        <CardDescription>Создавайте и упорядочивайте варианты рендера.</CardDescription>
+        <div className="flex justify-between items-center gap-3">
+          <div className="flex items-center gap-1">
+            <CardTitle>Entries</CardTitle>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm">
+                  <CircleQuestionMarkIcon className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>
+                  Создавайте и упорядочивайте варианты рендера.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="icon-sm" onClick={onAddEntry}>
+                <PlusIcon className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Добавить entry</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </CardHeader>
       <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
-        <div className={styles.entriesActions}>
-          <Button size="sm" onClick={onAddEntry}>
-            Добавить entry
-          </Button>
-        </div>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={entryIds} strategy={verticalListSortingStrategy}>
             <div className={styles.entriesScroll}>
