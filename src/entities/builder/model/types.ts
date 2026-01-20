@@ -1,4 +1,4 @@
-import type { TemplateRef, Var } from '@ok/bdui-renderer'
+import type { Item, NodeBinding, TemplateDef, TemplateRef, Var } from '@ok/bdui-renderer'
 
 /**
  * Типы компонентов, доступных в конструкторе.
@@ -122,7 +122,7 @@ export interface BuilderNode {
   /**
    * Дочерние элементы для контейнерных узлов.
    */
-  items?: BuilderNode[]
+  items?: BuilderItem[]
   /**
    * Признак сворачивания узла в дереве конструктора.
    */
@@ -134,26 +134,25 @@ export interface BuilderNode {
 }
 
 /**
- * Узел, который экспортируется в JSON без внутренних идентификаторов.
+ * Нода-шаблон (ссылка на TemplateDef) для дерева конструктора.
+ * Хранит overrides и используется в UI как отдельный тип элемента.
  */
-export interface BuilderTemplateNode {
+export interface BuilderTemplateRef extends TemplateRef {
   /**
-   * Тип компонента, который должен быть отрендерен.
-   */
-  type: BuilderComponentType
-  /**
-   * Идентификатор узла, используемый для привязки в entries.
+   * Локальный идентификатор для выделения и DnD в конструкторе.
    */
   id?: string
-  /**
-   * Дочерние элементы, если компонент является контейнером.
-   */
-  items?: BuilderTemplateNode[]
-  /**
-   * Произвольные свойства компонента.
-   */
-  [key: string]: unknown
 }
+
+/**
+ * Элемент дерева конструктора: либо обычный узел, либо ссылка на шаблон.
+ */
+export type BuilderItem = BuilderNode | BuilderTemplateRef
+
+/**
+ * Узел, который экспортируется в JSON без внутренних идентификаторов.
+ */
+export type BuilderTemplateNode = TemplateDef
 
 /**
  * JSON-структура, которая используется для копирования и загрузки.
@@ -199,6 +198,10 @@ export interface BuilderEntry extends TemplateRef {
    * Имя шаблона, которое ожидает внешний рендерер BDUI.
    */
   template_name: TemplateRef['template_name']
+  /**
+   * Уникальный идентификатор entry для DnD и привязки.
+   */
+  id: string
 }
 
 /**
@@ -208,7 +211,7 @@ export interface BuilderNodeLocation {
   /**
    * Найденный узел.
    */
-  node: BuilderNode
+  node: BuilderItem
   /**
    * Родительский узел, если он существует.
    */
@@ -217,4 +220,62 @@ export interface BuilderNodeLocation {
    * Индекс узла внутри массива items родителя.
    */
   index: number
+}
+
+/**
+ * Контекст редактирования для навигации по overrides.
+ */
+export interface BuilderEditContext {
+  /**
+   * Тип текущего уровня редактирования.
+   */
+  kind: 'entries' | 'template' | 'override'
+  /**
+   * Имя корневого шаблона цепочки, запрещённое для выбора ниже.
+   */
+  rootTemplateName: string
+  /**
+   * Имя шаблона, которое отображается на этом уровне.
+   */
+  templateName: string
+  /**
+   * Человекочитаемая подпись для breadcrumbs.
+   */
+  label: string
+  /**
+   * Идентификатор TemplateRef, если редактируется overrides.
+   */
+  templateRefId?: string
+}
+
+/**
+ * Проверяет, что элемент является ссылкой на шаблон (TemplateRef).
+ */
+export function isTemplateRef(item: Item | BuilderItem): item is TemplateRef {
+  return 'template_name' in item && !('type' in item)
+}
+
+/**
+ * Проверяет, что элемент является описанием шаблона (TemplateDef).
+ */
+export function isTemplateDef(item: Item | BuilderItem): item is TemplateDef {
+  return 'type' in item
+}
+
+/**
+ * Проверяет, что элемент является узлом конструктора (BuilderNode).
+ */
+export function isBuilderNode(item: BuilderItem): item is BuilderNode {
+  return 'type' in item
+}
+
+/**
+ * Возвращает NodeBinding, если override в TemplateRef хранится как объект.
+ */
+export function getNodeBinding(value: TemplateRef[string]): NodeBinding | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null
+  }
+
+  return value as NodeBinding
 }

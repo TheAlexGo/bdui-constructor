@@ -30,7 +30,19 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 /**
  * Контейнер модального окна.
  */
-function DialogContent({ ref, className, children, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { ref?: React.RefObject<React.ElementRef<typeof DialogPrimitive.Content> | null> }) {
+function DialogContent({
+  ref,
+  className,
+  children,
+  closeLabel = 'Close',
+  ...props
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+  /**
+   * Озвучиваемая подпись для кнопки закрытия.
+   */
+  closeLabel?: string
+  ref?: React.RefObject<React.ElementRef<typeof DialogPrimitive.Content> | null>
+}) {
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -47,10 +59,10 @@ function DialogContent({ ref, className, children, ...props }: React.ComponentPr
       >
         {children}
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+          className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
         >
           <X className="h-4 w-4" />
-          <span className="sr-only">Закрыть</span>
+          <span className="sr-only">{closeLabel}</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>

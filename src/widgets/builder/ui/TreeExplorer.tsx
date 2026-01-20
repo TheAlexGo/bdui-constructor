@@ -1,9 +1,9 @@
-import type { BuilderComponentType, BuilderNode } from '@/entities/builder'
+import type { BuilderComponentType, BuilderItem, BuilderNode } from '@/entities/builder'
 import type { TreeItem } from '@/widgets/builder/ui/Tree/types.ts'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
-import { builderComponentsByType } from '@/entities/builder'
+import { builderComponentsByType, isTemplateRef } from '@/entities/builder'
 import { RegistryPalette } from '@/widgets/builder/ui/RegistryPalette'
 import { SortableTree } from '@/widgets/builder/ui/Tree/SortableTree.tsx'
 import styles from './Builder.module.css'
@@ -38,6 +38,18 @@ interface TreeExplorerProps {
    */
   onAdd: (type: BuilderComponentType) => void
   /**
+   * Коллбек добавления TemplateRef в дерево.
+   */
+  onAddTemplateRef: (templateName: string) => void
+  /**
+   * Список доступных шаблонов для TemplateRef.
+   */
+  templates: string[]
+  /**
+   * Список запрещённых шаблонов.
+   */
+  bannedTemplates: string[]
+  /**
    * Имя шаблона, показываемого в структуре.
    */
   activeTemplateName: string
@@ -45,6 +57,22 @@ interface TreeExplorerProps {
    * Режим панели структуры.
    */
   mode: 'template' | 'entry'
+  /**
+   * Разрешает редактирование структуры (DnD, добавление, удаление).
+   */
+  allowStructureEditing: boolean
+  /**
+   * Путь навигации по overrides.
+   */
+  breadcrumbs: string[]
+  /**
+   * Возврат на уровень выше в override-редакторе.
+   */
+  onNavigateBack?: () => void
+  /**
+   * Переход в override-редактор TemplateRef.
+   */
+  onEditTemplateRef?: (nodeId: string) => void
 }
 
 /**
@@ -59,7 +87,7 @@ function getNodeLabel(node: BuilderNode): string {
     return String(node.placeholder ?? 'Поле ввода')
   }
 
-  return builderComponentsByType[node.type].title
+  return builderComponentsByType[node.type]?.title || 'Unknown'
 }
 
 /**
@@ -73,11 +101,19 @@ export function TreeExplorer({
   onRemove,
   onCollapse,
   onAdd,
+  onAddTemplateRef,
+  templates,
+  bannedTemplates,
   activeTemplateName,
   mode,
+  allowStructureEditing,
+  breadcrumbs,
+  onNavigateBack,
+  onEditTemplateRef,
 }: TreeExplorerProps) {
   const isTemplateMode = mode === 'template'
-  const hasHeaderActions = isTemplateMode
+  const hasHeaderActions = allowStructureEditing
+  const canGoBack = breadcrumbs.length > 1
 
   return (
     <Card className={`${styles.panel} ${styles.panelFill} ${styles.treePanel}`}>
@@ -86,10 +122,25 @@ export function TreeExplorer({
           <CardTitle>Структура</CardTitle>
           {hasHeaderActions && (
             <div className={styles.panelHeaderActions}>
-              <RegistryPalette onAdd={onAdd} />
+              <RegistryPalette
+                onAdd={onAdd}
+                onAddTemplateRef={onAddTemplateRef}
+                templates={templates}
+                bannedTemplates={bannedTemplates}
+              />
             </div>
           )}
         </div>
+        {canGoBack && (
+          <div className={styles.breadcrumbsRow}>
+            <button className={styles.breadcrumbsBack} type="button" onClick={onNavigateBack}>
+              Назад
+            </button>
+            <div className={styles.breadcrumbs}>
+              {breadcrumbs.join(' / ')}
+            </div>
+          </div>
+        )}
         {!isTemplateMode && (
           <div className={styles.templateRow}>
             <div className={styles.entriesHint}>
@@ -111,14 +162,15 @@ export function TreeExplorer({
             <SortableTree
               tree={convertItems(root)}
               collapsible
-              indicator={isTemplateMode}
-              removable={isTemplateMode}
-              draggable={isTemplateMode}
+              indicator={allowStructureEditing}
+              removable={allowStructureEditing}
+              draggable={allowStructureEditing}
               selectedId={selectedId}
               onSelect={onSelect}
-              onRemove={isTemplateMode ? onRemove : undefined}
+              onRemove={allowStructureEditing ? onRemove : undefined}
               onCollapse={onCollapse}
-              onSwap={isTemplateMode ? onSwap : undefined}
+              onSwap={allowStructureEditing ? onSwap : undefined}
+              onEditTemplateRef={onEditTemplateRef}
             />
           </div>
           <ScrollBar orientation="horizontal" />
@@ -132,7 +184,21 @@ export function TreeExplorer({
 /**
  * Преобразует узел конструктора в формат SortableTree.
  */
-function convertItems(node: BuilderNode): TreeItem {
+function convertItems(node: BuilderItem): TreeItem {
+  if (isTemplateRef(node)) {
+    const templateId = node.id ?? node.template_name
+    return {
+      id: templateId,
+      type: 'template_ref',
+      title: `Шаблон: ${node.template_name}`,
+      description: 'TemplateRef',
+      kind: 'template_ref',
+      templateName: node.template_name,
+      selected: false,
+      items: [],
+    }
+  }
+
   const meta = builderComponentsByType[node.type]
   const result: TreeItem = {
     id: node.id,

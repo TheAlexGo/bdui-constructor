@@ -1,7 +1,8 @@
 import type { ChangeEvent } from 'react'
-
 import type { BuilderPropSchema } from '@/entities/builder'
+
 import { ChevronDown, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
@@ -17,8 +18,15 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import styles from './Builder.module.css'
 
-const shadowKeyMap = new WeakMap<object, string>()
-let shadowKeySeed = 0
+let shadowIdSeed = 0
+
+/**
+ * Генерирует устойчивый идентификатор для ShadowBox.
+ */
+function createShadowId() {
+  shadowIdSeed += 1
+  return `shadow-${shadowIdSeed}`
+}
 
 interface PropFieldProps {
   /**
@@ -42,6 +50,7 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
   const fieldId = `prop-${schema.key}`
   const descriptionId = `${fieldId}-description`
   const jsonDefault = schema.control === 'json' ? formatJsonValue(value) : ''
+  const [jsonText, setJsonText] = useState(jsonDefault)
 
   const handleTextChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     onChange(schema.key, event.target.value)
@@ -150,10 +159,6 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
    * Обновляет числовые параметры SizeSpec.
    */
   const handleSizeFieldChange = (nextValue: number | undefined) => {
-    if (!sizeType) {
-      return
-    }
-
     const nextSize = {
       type: sizeType,
     } as Record<string, unknown>
@@ -168,15 +173,35 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
     onChange(schema.key, nextSize)
   }
 
-  const shadowItems = schema.control === 'shadow' && Array.isArray(value)
+  const rawShadowItems = schema.control === 'shadow' && Array.isArray(value)
     ? value.filter(item => item && typeof item === 'object') as Array<Record<string, unknown>>
     : []
+  const shadowItems = rawShadowItems.map((item) => {
+    if (typeof item._id === 'string' && item._id.length > 0) {
+      return item
+    }
+
+    return {
+      ...item,
+      _id: createShadowId(),
+    }
+  })
+  const shouldSyncShadowIds = shadowItems.some((item, index) => item._id !== rawShadowItems[index]?._id)
+
+  useEffect(() => {
+    if (schema.control !== 'shadow' || !shouldSyncShadowIds) {
+      return
+    }
+
+    onChange(schema.key, shadowItems)
+  }, [schema.control, schema.key, onChange, shadowItems, shouldSyncShadowIds])
 
   /**
    * Добавляет новую тень со стартовыми значениями.
    */
   const handleShadowAdd = () => {
     const nextShadow = {
+      _id: createShadowId(),
       mode: 'outset',
       x: 0,
       y: 0,
@@ -244,6 +269,7 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
 
   const handleJsonChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     const rawValue = event.target.value
+    setJsonText(rawValue)
     if (rawValue.trim() === '') {
       onChange(schema.key, undefined)
       return
@@ -458,9 +484,8 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
             </div>
             <div className={styles.shadowList}>
               {shadowItems.map((item, index) => {
-                const shadowKey = getShadowKey(item)
                 return (
-                  <div key={shadowKey} className={styles.shadowItem}>
+                  <div key={String(item._id)} className={styles.shadowItem}>
                     <Collapsible defaultOpen={false}>
                       <div className={styles.shadowHeader}>
                         <CollapsibleTrigger asChild>
@@ -596,8 +621,7 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
         {schema.control === 'json' && (
           <Textarea
             id={fieldId}
-            key={`${fieldId}-${jsonDefault}`}
-            defaultValue={jsonDefault}
+            value={jsonText}
             placeholder={schema.placeholder ?? 'Введите JSON'}
             aria-describedby={descriptionId}
             onChange={handleJsonChange}
@@ -637,19 +661,4 @@ function normalizeColorValue(value: unknown) {
   const light = typeof raw.light === 'string' ? raw.light : ''
   const dark = typeof raw.dark === 'string' ? raw.dark : ''
   return { light, dark }
-}
-
-/**
- * Генерирует ключ для элемента тени, избегая index-key.
- */
-function getShadowKey(item: Record<string, unknown>) {
-  const existing = shadowKeyMap.get(item)
-  if (existing) {
-    return existing
-  }
-
-  shadowKeySeed += 1
-  const nextKey = `shadow-${shadowKeySeed}`
-  shadowKeyMap.set(item, nextKey)
-  return nextKey
 }

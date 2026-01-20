@@ -56,7 +56,7 @@ export function EntriesPanel({
   onReorderEntries,
 }: EntriesPanelProps) {
   const canRemove = entries.length > 1
-  const entryIds = entries.map((entry, index) => entry.id ?? `${entry.template_name}-${index}`)
+  const entryIds = entries.map(entry => entry.id)
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -106,8 +106,8 @@ export function EntriesPanel({
                 <div className={styles.entriesListInner}>
                   {entries.map((entry, index) => (
                     <EntryItem
-                      key={entry.id ?? `${entry.template_name}-${index}`}
-                      id={entry.id ?? `${entry.template_name}-${index}`}
+                      key={entry.id}
+                      id={entry.id}
                       isActive={index === selectedEntryIndex}
                       title={`Entry ${index + 1}`}
                       template={entry.template_name}
@@ -205,6 +205,7 @@ function EntryItem({ id, isActive, title, template, canRemove, onSelect, onRemov
         type="button"
         variant="ghost"
         size="icon"
+        aria-label="Удалить entry"
         disabled={!canRemove}
         onPointerDown={(event) => {
           event.stopPropagation()

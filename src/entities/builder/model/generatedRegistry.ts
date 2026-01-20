@@ -153,18 +153,6 @@ export const builderComponentsRegistry: BuilderComponentMeta[] = [
         ],
       },
       {
-        key: 'minWidth',
-        label: 'Min Width',
-        description: 'минимальная ширина узла',
-        control: 'number',
-      },
-      {
-        key: 'minHeight',
-        label: 'Min Height',
-        description: 'минимальная высота узла',
-        control: 'number',
-      },
-      {
         key: 'height',
         label: 'Height',
         description: 'высота узла',
@@ -340,6 +328,11 @@ export const builderComponentsRegistry: BuilderComponentMeta[] = [
             control: 'select',
             options: [
               {
+                value: 'inset',
+                label: 'inset',
+                description: '',
+              },
+              {
                 value: 'dashed',
                 label: 'dashed',
                 description: '',
@@ -365,11 +358,6 @@ export const builderComponentsRegistry: BuilderComponentMeta[] = [
                 description: '',
               },
               {
-                value: 'inset',
-                label: 'inset',
-                description: '',
-              },
-              {
                 value: 'none',
                 label: 'none',
                 description: '',
@@ -387,70 +375,6 @@ export const builderComponentsRegistry: BuilderComponentMeta[] = [
               {
                 value: 'solid',
                 label: 'solid',
-                description: '',
-              },
-            ],
-          },
-        ],
-      },
-      {
-        key: 'contentMode',
-        label: 'Content Mode',
-        description: 'выравнивание содержимого (если применимо)',
-        control: 'group',
-        fields: [
-          {
-            key: 'horizontal',
-            label: 'Horizontal',
-            description: 'горизонтальное выравнивание',
-            control: 'select',
-            options: [
-              {
-                value: 'left',
-                label: 'left',
-                description: '',
-              },
-              {
-                value: 'right',
-                label: 'right',
-                description: '',
-              },
-              {
-                value: 'center',
-                label: 'center',
-                description: '',
-              },
-              {
-                value: 'stretch',
-                label: 'stretch',
-                description: '',
-              },
-            ],
-          },
-          {
-            key: 'vertical',
-            label: 'Vertical',
-            description: 'вертикальное выравнивание',
-            control: 'select',
-            options: [
-              {
-                value: 'center',
-                label: 'center',
-                description: '',
-              },
-              {
-                value: 'stretch',
-                label: 'stretch',
-                description: '',
-              },
-              {
-                value: 'top',
-                label: 'top',
-                description: '',
-              },
-              {
-                value: 'bottom',
-                label: 'bottom',
                 description: '',
               },
             ],

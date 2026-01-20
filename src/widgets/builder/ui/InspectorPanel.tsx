@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator.tsx'
-import { builderComponentsByType, findNodeById } from '@/entities/builder'
+import { builderComponentsByType, findNodeById, isTemplateRef, resolveBuilderPropKey } from '@/entities/builder'
 import styles from './Builder.module.css'
 import { PropField } from './PropField'
 
@@ -37,6 +37,10 @@ interface InspectorPanelProps {
    */
   templates: string[]
   /**
+   * Список запрещённых шаблонов для TemplateRef.
+   */
+  bannedTemplates: string[]
+  /**
    * Текущий режим редактирования.
    */
   mode: 'template' | 'entry'
@@ -44,6 +48,10 @@ interface InspectorPanelProps {
    * Что редактируется в инспекторе.
    */
   target: 'node' | 'entry'
+  /**
+   * Обновляет TemplateRef в дереве.
+   */
+  onUpdateTemplateRef?: (nodeId: string, nextTemplateName: string) => void
 }
 
 /**
@@ -57,12 +65,20 @@ export function InspectorPanel({
   entryIndex,
   onUpdateEntry,
   templates,
+  bannedTemplates,
   mode,
   target,
+  onUpdateTemplateRef,
 }: InspectorPanelProps) {
   const isEntrySettings = mode === 'entry' && target === 'entry'
 
   if (isEntrySettings) {
+    const allowedEntryTemplates = entry
+      ? templates.filter(template => (
+          template === entry.template_name || !bannedTemplates.includes(template)
+        ))
+      : templates
+
     return (
       <Card className={`${styles.panel} ${styles.panelFill}`}>
         <CardHeader>
@@ -98,7 +114,7 @@ export function InspectorPanel({
                           <SelectValue placeholder="Выберите шаблон" />
                         </SelectTrigger>
                         <SelectContent>
-                          {templates.map(template => (
+                          {allowedEntryTemplates.map(template => (
                             <SelectItem key={template} value={template}>
                               {template}
                             </SelectItem>
@@ -132,6 +148,67 @@ export function InspectorPanel({
     )
   }
 
+  if (isTemplateRef(selected)) {
+    if (!onUpdateTemplateRef) {
+      return (
+        <Card className={`${styles.panel} ${styles.panelFill}`}>
+          <CardHeader>
+            <CardTitle>Настройки шаблона</CardTitle>
+            <CardDescription>Редактирование TemplateRef доступно только в режиме структуры.</CardDescription>
+          </CardHeader>
+        </Card>
+      )
+    }
+
+    const allowedTemplates = templates.filter(template => (
+      template === selected.template_name || !bannedTemplates.includes(template)
+    ))
+
+    return (
+      <Card className={`${styles.panel} ${styles.panelFill}`}>
+        <CardHeader>
+          <CardTitle>Настройки шаблона</CardTitle>
+          <CardDescription>Выберите шаблон и управляйте overrides инстанса.</CardDescription>
+        </CardHeader>
+        <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
+          <ScrollArea className={styles.panelScroll}>
+            <div className={styles.propList}>
+              <div className={styles.entriesField}>
+                <label className={styles.entriesLabel} htmlFor="node-template">
+                  Шаблон
+                </label>
+                <Select
+                  value={selected.template_name}
+                  onValueChange={(value) => {
+                    if (selected.id) {
+                      onUpdateTemplateRef(selected.id, value)
+                    }
+                  }}
+                >
+                  <SelectTrigger id="node-template">
+                    <SelectValue placeholder="Выберите шаблон" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allowedTemplates.map(template => (
+                      <SelectItem key={template} value={template}>
+                        {template}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {allowedTemplates.length === 0 && (
+                <div className={styles.inspectorHint}>
+                  Нет доступных шаблонов для выбора. Проверьте ограничения текущего контекста.
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </CardContent>
+      </Card>
+    )
+  }
+
   const meta = builderComponentsByType[selected.type]
 
   if (!meta) {
@@ -156,10 +233,6 @@ export function InspectorPanel({
     )
   }
 
-  const entryValues = entry && entry[selected.id] && typeof entry[selected.id] === 'object' && !Array.isArray(entry[selected.id])
-    ? entry[selected.id] as Record<string, unknown>
-    : null
-
   return (
     <Card className={`${styles.panel} ${styles.panelFill}`}>
       <CardHeader>
@@ -176,47 +249,26 @@ export function InspectorPanel({
             </div>
           </div>
           <Separator className="my-4" />
-          {mode === 'template'
+          {mode === 'entry' && !entry
             ? (
-                <div className={styles.propList}>
-                  {meta.props.map(prop => (
-                    <PropField
-                      key={prop.key}
-                      schema={prop}
-                      value={selected[prop.key]}
-                      onChange={(key, value) => onUpdate(selected.id, { [key]: value })}
-                    />
-                  ))}
+                <div className={styles.inspectorHint}>
+                  Выберите entry в панели «Entries», чтобы редактировать значения.
                 </div>
               )
             : (
-                entry && entryIndex !== null
-                  ? (
-                      <div className={styles.propList}>
-                        {meta.props.map(prop => (
-                          <PropField
-                            key={prop.key}
-                            schema={prop}
-                            value={entryValues?.[prop.key]}
-                            onChange={(key, value) => {
-                              const nextEntryValues = {
-                                ...(entryValues ?? {}),
-                                [key]: value,
-                              }
-                              onUpdateEntry(entryIndex, {
-                                ...entry,
-                                [selected.id]: nextEntryValues,
-                              })
-                            }}
-                          />
-                        ))}
-                      </div>
+                <div className={styles.propList}>
+                  {meta.props.map((prop) => {
+                    const resolvedKey = resolveBuilderPropKey(prop.key, selected)
+                    return (
+                      <PropField
+                        key={`${selected.id}-${prop.key}`}
+                        schema={prop}
+                        value={selected[resolvedKey]}
+                        onChange={(_, value) => onUpdate(selected.id, { [resolvedKey]: value })}
+                      />
                     )
-                  : (
-                      <div className={styles.inspectorHint}>
-                        Выберите entry в панели «Entries», чтобы редактировать значения.
-                      </div>
-                    )
+                  })}
+                </div>
               )}
         </ScrollArea>
       </CardContent>

@@ -6,7 +6,7 @@ import { prepareComponent } from '@ok/bdui-renderer'
  * @title Контейнер
  * @description Группирует элементы и задает направление и отступы между ними.
  */
-export interface ContainerNode extends LayoutProps {
+export interface ContainerNode extends Omit<LayoutProps, 'contentMode' | 'minWidth' | 'minHeight'> {
   /** минимальная ширина узла */
   min_width?: LayoutProps['minWidth']
   /** минимальная высота узла */

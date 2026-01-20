@@ -1,16 +1,29 @@
+import type { Item } from '@ok/bdui-renderer'
 import type {
   BuilderEntry,
+  BuilderItem,
   BuilderNode,
   BuilderSerializedTree,
   BuilderState,
   BuilderTemplateNode,
+  BuilderTemplateRef,
 } from './types'
+import { isTemplateRef } from './types'
 
 /**
  * Удаляет внутренние поля из узла перед сериализацией.
  */
-export function stripInternalFields(node: BuilderNode): BuilderTemplateNode {
-  const { id, type, items, ...rest } = node
+export function stripInternalFields(node: BuilderItem): BuilderTemplateNode | BuilderTemplateRef {
+  if (isTemplateRef(node)) {
+    const { id, template_name, ...rest } = node
+    return {
+      ...(id ? { id } : {}),
+      template_name,
+      ...rest,
+    }
+  }
+
+  const { id, type, items, collapsed, ...rest } = node
   const nextItems = items?.map(stripInternalFields)
 
   return {
@@ -32,7 +45,7 @@ export function buildSerializedTree(
   return {
     templates: Object.fromEntries(
       Object.entries(templates).map(([name, root]) => [name, stripInternalFields(root)]),
-    ),
+    ) as Record<string, BuilderTemplateNode>,
     entries,
     variables,
   }
@@ -41,7 +54,17 @@ export function buildSerializedTree(
 /**
  * Создает дерево конструктора из сериализованного шаблона.
  */
-export function hydrateTreeFromTemplate(template: BuilderTemplateNode, createId: () => string): BuilderNode {
+export function hydrateTreeFromTemplate(template: Item, createId: () => string): BuilderItem {
+  if (isTemplateRef(template)) {
+    return {
+      id: template.id ?? createId(),
+      template_name: template.template_name,
+      ...Object.fromEntries(
+        Object.entries(template).filter(([key]) => !['id', 'template_name', 'collapsed'].includes(key)),
+      ),
+    }
+  }
+
   const { items, type, id, ...rest } = template
 
   return {
@@ -66,7 +89,7 @@ export function hydrateStateFromSerialized(data: BuilderSerializedTree, createId
   )
 
   return {
-    templates,
+    templates: templates as Record<string, BuilderNode>,
     entries: data.entries ?? [],
     variables: data.variables ?? {},
   }

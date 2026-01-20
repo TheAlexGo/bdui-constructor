@@ -7,6 +7,14 @@ export interface TreeItem {
   type: string
   title: string
   description?: string
+  /**
+   * Тип элемента для дерева, влияет на отображение.
+   */
+  kind?: 'node' | 'template_ref'
+  /**
+   * Имя шаблона, если элемент является TemplateRef.
+   */
+  templateName?: string
   collapsed?: boolean
   selected?: boolean
 }

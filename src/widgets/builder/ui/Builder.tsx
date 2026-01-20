@@ -1,4 +1,11 @@
-import type { BuilderComponentType, BuilderEntry, BuilderNode, BuilderSerializedTree } from '@/entities/builder'
+import type {
+  BuilderComponentType,
+  BuilderEditContext,
+  BuilderEntry,
+  BuilderItem,
+  BuilderNode,
+  BuilderSerializedTree,
+} from '@/entities/builder'
 import { ActionsRegistry, BDUIRenderer } from '@ok/bdui-renderer'
 
 import { useMemo, useState } from 'react'
@@ -9,16 +16,26 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   appendChildNode,
+  applyItemsOverride,
+  applyNodeOverrides,
+  applyTemplateRefOverride,
   builderComponentsByType,
   buildSerializedTree,
+  buildVirtualTree,
   createBuilderId,
   createBuilderNode,
+  createBuilderTemplateRef,
   createDefaultTree,
   findNodeById,
+  getVirtualItems,
   hydrateStateFromSerialized,
+  isBuilderNode,
+  isTemplateRef,
   moveNode,
   removeNodeById,
+  sanitizeOverridesForTemplate,
   toggleNodeCollapsed,
+  updateItemById,
   updateNodeById,
 } from '@/entities/builder'
 import { componentsRegistry } from '@/renderer'
@@ -47,6 +64,14 @@ function Builder() {
   const [selectedEntryIndex, setSelectedEntryIndex] = useState<number | null>(0)
   const [mode, setMode] = useState<'template' | 'entry'>('template')
   const [inspectorTarget, setInspectorTarget] = useState<'node' | 'entry'>('node')
+  const [editContextStack, setEditContextStack] = useState<BuilderEditContext[]>(() => ([
+    {
+      kind: 'template',
+      rootTemplateName: 'root',
+      templateName: 'root',
+      label: 'root',
+    },
+  ]))
   const [isLoadOpen, setIsLoadOpen] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [copyError, setCopyError] = useState('')
@@ -65,15 +90,71 @@ function Builder() {
   const selectedEntryId = selectedEntry?.id
 
   const fallbackTemplateName = Object.keys(templates)[0] ?? ''
-  const entryTemplateName = selectedEntry?.template_name
-  const activeTemplateName = mode === 'entry'
+  const baseTemplateName = mode === 'entry'
     ? (
-        entryTemplateName && templates[entryTemplateName]
-          ? entryTemplateName
-          : (templates[selectedTemplate] ? selectedTemplate : fallbackTemplateName)
+        selectedEntry?.template_name && templates[selectedEntry.template_name]
+          ? selectedEntry.template_name
+          : fallbackTemplateName
       )
     : (templates[selectedTemplate] ? selectedTemplate : fallbackTemplateName)
-  const activeTree = activeTemplateName ? templates[activeTemplateName] : null
+
+  const contextTreeStack = useMemo(() => {
+    if (editContextStack.length === 0) {
+      return []
+    }
+
+    const stackData: Array<{
+      tree: BuilderNode
+      ownerMap: Record<string, string | null> | null
+      overrides: BuilderEntry | BuilderItem | null
+    }> = []
+    const baseContext = editContextStack[0]
+    const baseTemplate = templates[baseContext.templateName]
+    if (!baseTemplate) {
+      return []
+    }
+
+    if (baseContext.kind === 'template') {
+      stackData.push({ tree: baseTemplate, ownerMap: null, overrides: null })
+    }
+    else {
+      if (!selectedEntry) {
+        return []
+      }
+      const baseVirtual = buildVirtualTree(baseTemplate, selectedEntry)
+      stackData.push({ tree: baseVirtual.tree, ownerMap: baseVirtual.ownerMap, overrides: selectedEntry })
+    }
+
+    for (let index = 1; index < editContextStack.length; index += 1) {
+      const context = editContextStack[index]
+      const parent = stackData[index - 1]
+      if (!context.templateRefId || !parent) {
+        break
+      }
+
+      const parentRef = findNodeById(parent.tree, context.templateRefId)?.node
+      if (!parentRef || !isTemplateRef(parentRef)) {
+        break
+      }
+
+      const nextTemplate = templates[parentRef.template_name]
+      if (!nextTemplate) {
+        break
+      }
+
+      const nextVirtual = buildVirtualTree(nextTemplate, parentRef)
+      stackData.push({ tree: nextVirtual.tree, ownerMap: nextVirtual.ownerMap, overrides: parentRef })
+    }
+
+    return stackData
+  }, [editContextStack, selectedEntry, templates])
+
+  const activeContextIndex = contextTreeStack.length > 0 ? contextTreeStack.length - 1 : 0
+  const activeContext = editContextStack[activeContextIndex]
+  const activeTree = contextTreeStack[activeContextIndex]?.tree ?? null
+  const activeOwnerMap = contextTreeStack[activeContextIndex]?.ownerMap
+  const activeOverrides = contextTreeStack[activeContextIndex]?.overrides
+  const activeTemplateName = activeContext?.templateName ?? baseTemplateName
   const selectedLocation = activeTree ? findNodeById(activeTree, selectedId) : null
   const selectedIdSafe = selectedLocation ? selectedId : (activeTree?.id ?? selectedId)
 
@@ -103,6 +184,110 @@ function Builder() {
     return null
   }
 
+  const visibleContextStack = editContextStack.slice(0, activeContextIndex + 1)
+  const rootContext = visibleContextStack[0]
+  const breadcrumbs = visibleContextStack.map(context => context.label)
+  const bannedTemplates = rootContext?.rootTemplateName ? [rootContext.rootTemplateName] : []
+  const allowStructureEditing = true
+
+  /**
+   * Формирует читаемую подпись TemplateRef для хлебных крошек.
+   */
+  const getTemplateRefLabel = (templateName: string, templateRefId: string) => {
+    const suffix = templateRefId.slice(-4)
+    return `${templateName}#${suffix}`
+  }
+
+  /**
+   * Сбрасывает стек контекстов до базового уровня.
+   */
+  const resetEditContextStack = (kind: 'entries' | 'template', templateName: string, label: string) => {
+    setEditContextStack([{
+      kind,
+      rootTemplateName: templateName,
+      templateName,
+      label,
+    }])
+  }
+
+  /**
+   * Обновляет TemplateRef в указанном контексте (template, entries или override).
+   */
+  function updateTemplateRefInContext(
+    contextIndex: number,
+    templateRefId: string,
+    updater: (item: BuilderItem) => BuilderItem,
+  ) {
+    const context = editContextStack[contextIndex]
+    const contextData = contextTreeStack[contextIndex]
+    if (!context || !contextData) {
+      return
+    }
+
+    if (context.kind === 'template') {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[context.templateName]
+        if (!currentTree) {
+          return currentTemplates
+        }
+
+        return {
+          ...currentTemplates,
+          [context.templateName]: updateItemById(currentTree, templateRefId, updater),
+        }
+      })
+      return
+    }
+
+    const overrides = contextData.overrides
+    if (!overrides || !isTemplateRef(overrides)) {
+      return
+    }
+
+    const ownerMap = contextData.ownerMap ?? {}
+    const nextOverrides = applyTemplateRefOverride(overrides, contextData.tree, ownerMap, templateRefId, updater)
+    setOverridesForContext(contextIndex, nextOverrides)
+  }
+
+  /**
+   * Обновляет overrides текущего контекста, поднимаясь по цепочке вверх.
+   */
+  function setOverridesForContext(contextIndex: number, nextOverrides: BuilderItem) {
+    const context = editContextStack[contextIndex]
+    if (!context || !isTemplateRef(nextOverrides)) {
+      return
+    }
+
+    if (context.kind === 'entries') {
+      setEntries((currentEntries) => {
+        if (selectedEntryIndexSafe === null) {
+          return currentEntries
+        }
+
+        const nextEntry: BuilderEntry = {
+          ...nextOverrides,
+          id: nextOverrides.id ?? createBuilderId(),
+        }
+
+        return currentEntries.map((entry, index) => (
+          index === selectedEntryIndexSafe ? nextEntry : entry
+        ))
+      })
+      return
+    }
+
+    if (context.kind === 'override') {
+      const parentIndex = contextIndex - 1
+      if (parentIndex < 0 || !context.templateRefId) {
+        return
+      }
+
+      updateTemplateRefInContext(parentIndex, context.templateRefId, () => nextOverrides)
+    }
+  }
+
+  const isTemplateContext = activeContext?.kind === 'template'
+
   /**
    * Создает новый элемент и добавляет его в выбранный контейнер.
    */
@@ -112,45 +297,157 @@ function Builder() {
     }
 
     const newNode = createBuilderNode(type)
+    const selected = findNodeById(activeTree, selectedIdSafe)
+    const targetId = selected && isBuilderNode(selected.node) && builderComponentsByType[selected.node.type].isContainer
+      ? selected.node.id
+      : activeTree.id
 
-    setTemplates((currentTemplates) => {
-      const currentTree = currentTemplates[activeTemplateName]
-      if (!currentTree) {
-        return currentTemplates
-      }
+    if (isTemplateContext) {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[activeTemplateName]
+        if (!currentTree) {
+          return currentTemplates
+        }
 
-      const selected = findNodeById(currentTree, selectedIdSafe)
-      const targetId = selected && builderComponentsByType[selected.node.type].isContainer
-        ? selected.node.id
-        : currentTree.id
-
-      return {
-        ...currentTemplates,
-        [activeTemplateName]: appendChildNode(currentTree, targetId, newNode),
-      }
-    })
+        return {
+          ...currentTemplates,
+          [activeTemplateName]: appendChildNode(currentTree, targetId, newNode),
+        }
+      })
+    }
+    else if (activeOwnerMap && activeOverrides && isTemplateRef(activeOverrides)) {
+      const currentItems = getVirtualItems(activeTree, targetId)
+      const nextOverrides = applyItemsOverride(
+        activeOverrides,
+        activeTree,
+        activeOwnerMap,
+        targetId,
+        [...currentItems, newNode],
+      )
+      setOverridesForContext(activeContextIndex, nextOverrides)
+    }
 
     setSelectedId(newNode.id)
+  }
+
+  /**
+   * Добавляет TemplateRef в дерево.
+   */
+  const handleAddTemplateRef = (templateName: string) => {
+    if (!activeTree || !activeTemplateName) {
+      return
+    }
+
+    const newRef = createBuilderTemplateRef(templateName)
+    const selected = findNodeById(activeTree, selectedIdSafe)
+    const targetId = selected && isBuilderNode(selected.node) && builderComponentsByType[selected.node.type].isContainer
+      ? selected.node.id
+      : activeTree.id
+
+    if (isTemplateContext) {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[activeTemplateName]
+        if (!currentTree) {
+          return currentTemplates
+        }
+
+        return {
+          ...currentTemplates,
+          [activeTemplateName]: appendChildNode(currentTree, targetId, newRef),
+        }
+      })
+    }
+    else if (activeOwnerMap && activeOverrides && isTemplateRef(activeOverrides)) {
+      const currentItems = getVirtualItems(activeTree, targetId)
+      const nextOverrides = applyItemsOverride(
+        activeOverrides,
+        activeTree,
+        activeOwnerMap,
+        targetId,
+        [...currentItems, newRef],
+      )
+      setOverridesForContext(activeContextIndex, nextOverrides)
+    }
+
+    setSelectedId(newRef.id ?? selectedId)
   }
 
   /**
    * Обновляет свойства выбранного узла.
    */
   const handleUpdateNode = (nodeId: string, nextValues: Record<string, unknown>) => {
-    setTemplates((currentTemplates) => {
-      const currentTree = currentTemplates[activeTemplateName]
-      if (!currentTree) {
-        return currentTemplates
+    if (isTemplateContext) {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[activeTemplateName]
+        if (!currentTree) {
+          return currentTemplates
+        }
+
+        return {
+          ...currentTemplates,
+          [activeTemplateName]: updateNodeById(currentTree, nodeId, node => ({
+            ...node,
+            ...nextValues,
+          })),
+        }
+      })
+      return
+    }
+
+    if (!activeTree || !activeOwnerMap || !activeOverrides || !isTemplateRef(activeOverrides)) {
+      return
+    }
+
+    const nextOverrides = applyNodeOverrides(activeOverrides, activeTree, activeOwnerMap, nodeId, nextValues)
+    setOverridesForContext(activeContextIndex, nextOverrides)
+  }
+
+  /**
+   * Обновляет TemplateRef (смена template_name и чистка overrides).
+   */
+  const handleUpdateTemplateRef = (nodeId: string, nextTemplateName: string) => {
+    const nextTemplate = templates[nextTemplateName]
+    const updateRef = (item: BuilderItem) => {
+      if (!isTemplateRef(item)) {
+        return item
       }
 
-      return {
-        ...currentTemplates,
-        [activeTemplateName]: updateNodeById(currentTree, nodeId, node => ({
-          ...node,
-          ...nextValues,
-        })),
+      const baseRef = {
+        ...item,
+        template_name: nextTemplateName,
       }
-    })
+
+      if (!nextTemplate) {
+        return {
+          id: baseRef.id,
+          template_name: nextTemplateName,
+        }
+      }
+
+      return sanitizeOverridesForTemplate(baseRef, nextTemplate)
+    }
+
+    if (isTemplateContext) {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[activeTemplateName]
+        if (!currentTree) {
+          return currentTemplates
+        }
+
+        return {
+          ...currentTemplates,
+          [activeTemplateName]: updateItemById(currentTree, nodeId, updateRef),
+        }
+      })
+      return
+    }
+
+    if (!activeTree || !activeOwnerMap || !activeOverrides || !isTemplateRef(activeOverrides)) {
+      return
+    }
+
+    const nextOverrides = applyTemplateRefOverride(activeOverrides, activeTree, activeOwnerMap, nodeId, updateRef)
+    setOverridesForContext(activeContextIndex, nextOverrides)
   }
 
   /**
@@ -161,36 +458,62 @@ function Builder() {
       return
     }
 
-    setTemplates((currentTemplates) => {
-      const currentTree = currentTemplates[activeTemplateName]
-      if (!currentTree) {
-        return currentTemplates
-      }
-
-      const location = findNodeById(currentTree, nodeId)
-      if (!location) {
-        return currentTemplates
-      }
-
-      setSelectedId((prevSelectedId) => {
-        if (prevSelectedId !== nodeId) {
-          return prevSelectedId
+    if (isTemplateContext) {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[activeTemplateName]
+        if (!currentTree) {
+          return currentTemplates
         }
 
-        return location.parent?.id ?? currentTree.id
-      })
+        const location = findNodeById(currentTree, nodeId)
+        if (!location) {
+          return currentTemplates
+        }
 
-      return {
-        ...currentTemplates,
-        [activeTemplateName]: removeNodeById(currentTree, nodeId),
-      }
-    })
+        setSelectedId((prevSelectedId) => {
+          if (prevSelectedId !== nodeId) {
+            return prevSelectedId
+          }
+
+          return location.parent?.id ?? currentTree.id
+        })
+
+        return {
+          ...currentTemplates,
+          [activeTemplateName]: removeNodeById(currentTree, nodeId),
+        }
+      })
+      return
+    }
+
+    if (!activeOwnerMap || !activeOverrides || !isTemplateRef(activeOverrides)) {
+      return
+    }
+
+    const location = findNodeById(activeTree, nodeId)
+    const parentId = location?.parent?.id
+    if (!parentId) {
+      return
+    }
+
+    const parentItems = getVirtualItems(activeTree, parentId)
+    const nextItems = parentItems.filter(item => item.id !== nodeId)
+    const nextOverrides = applyItemsOverride(activeOverrides, activeTree, activeOwnerMap, parentId, nextItems)
+
+    setSelectedId(prevSelectedId => (
+      prevSelectedId === nodeId ? parentId : prevSelectedId
+    ))
+    setOverridesForContext(activeContextIndex, nextOverrides)
   }
 
   /**
    * Переключает сворачивание узла в дереве.
    */
   const handleCollapse = (nodeId: string) => {
+    if (!isTemplateContext) {
+      return
+    }
+
     setTemplates((currentTemplates) => {
       const currentTree = currentTemplates[activeTemplateName]
       if (!currentTree) {
@@ -208,17 +531,112 @@ function Builder() {
    * Перемещает узлы между контейнерами или внутри одного контейнера.
    */
   const handleSwapNode = (fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => {
-    setTemplates((currentTemplates) => {
-      const currentTree = currentTemplates[activeTemplateName]
-      if (!currentTree) {
-        return currentTemplates
+    if (isTemplateContext) {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[activeTemplateName]
+        if (!currentTree) {
+          return currentTemplates
+        }
+
+        return {
+          ...currentTemplates,
+          [activeTemplateName]: moveNode(currentTree, fromParentId, fromIndex, toParentId, toIndex),
+        }
+      })
+      return
+    }
+
+    if (!activeTree || !activeOwnerMap || !activeOverrides || !isTemplateRef(activeOverrides)) {
+      return
+    }
+
+    const fromItems = getVirtualItems(activeTree, fromParentId)
+    const toItems = fromParentId === toParentId ? fromItems : getVirtualItems(activeTree, toParentId)
+    const movedItem = fromItems[fromIndex]
+    if (!movedItem) {
+      return
+    }
+
+    if (fromParentId === toParentId) {
+      const itemsCopy = [...fromItems]
+      const [moved] = itemsCopy.splice(fromIndex, 1)
+      if (!moved) {
+        return
+      }
+      const nextIndex = Math.min(Math.max(toIndex, 0), itemsCopy.length)
+      itemsCopy.splice(nextIndex, 0, moved)
+      const nextOverrides = applyItemsOverride(activeOverrides, activeTree, activeOwnerMap, fromParentId, itemsCopy)
+      setOverridesForContext(activeContextIndex, nextOverrides)
+      return
+    }
+
+    const fromCopy = [...fromItems]
+    fromCopy.splice(fromIndex, 1)
+    const toCopy = [...toItems]
+    const nextIndex = Math.min(Math.max(toIndex, 0), toCopy.length)
+    toCopy.splice(nextIndex, 0, movedItem)
+
+    const withFrom = applyItemsOverride(activeOverrides, activeTree, activeOwnerMap, fromParentId, fromCopy)
+    const withTo = applyItemsOverride(withFrom, activeTree, activeOwnerMap, toParentId, toCopy)
+    setOverridesForContext(activeContextIndex, withTo)
+  }
+
+  /**
+   * Переходит в режим редактирования overrides выбранного TemplateRef.
+   */
+  const handleEnterOverride = (nodeId: string) => {
+    if (!activeTree) {
+      return
+    }
+
+    const node = findNodeById(activeTree, nodeId)?.node
+    if (!node || !isTemplateRef(node)) {
+      return
+    }
+    if (!node.id) {
+      return
+    }
+
+    const template = templates[node.template_name]
+    if (!template) {
+      return
+    }
+
+    const templateRefId = node.id
+    setEditContextStack((currentStack) => {
+      const rootTemplateName = currentStack[0]?.rootTemplateName ?? node.template_name
+      return [
+        ...currentStack,
+        {
+          kind: 'override',
+          rootTemplateName,
+          templateName: node.template_name,
+          label: getTemplateRefLabel(node.template_name, templateRefId),
+          templateRefId,
+        },
+      ]
+    })
+    setSelectedId(template.id ?? selectedId)
+    setInspectorTarget('node')
+  }
+
+  /**
+   * Возвращает на уровень выше из override-редактора.
+   */
+  const handleNavigateBack = () => {
+    setEditContextStack((currentStack) => {
+      if (currentStack.length <= 1) {
+        return currentStack
       }
 
-      return {
-        ...currentTemplates,
-        [activeTemplateName]: moveNode(currentTree, fromParentId, fromIndex, toParentId, toIndex),
+      const nextStack = currentStack.slice(0, -1)
+      const lastContext = currentStack[currentStack.length - 1]
+      if (lastContext.templateRefId) {
+        setSelectedId(lastContext.templateRefId)
       }
+      return nextStack
     })
+    setInspectorTarget('node')
   }
 
   /**
@@ -255,6 +673,7 @@ function Builder() {
     setSelectedId(templates[templateName]?.id ?? selectedId)
     setMode('template')
     setInspectorTarget('node')
+    resetEditContextStack('template', templateName, templateName)
   }
 
   /**
@@ -271,6 +690,7 @@ function Builder() {
     setSelectedId(newTemplate.id)
     setMode('template')
     setInspectorTarget('node')
+    resetEditContextStack('template', name, name)
   }
 
   /**
@@ -303,6 +723,7 @@ function Builder() {
     if (nextTemplate) {
       setSelectedTemplate(nextTemplate)
       setSelectedId(templates[nextTemplate]?.id ?? selectedId)
+      resetEditContextStack('template', nextTemplate, nextTemplate)
     }
   }
 
@@ -320,6 +741,10 @@ function Builder() {
       setSelectedEntryIndex(nextEntries.length - 1)
       return nextEntries
     })
+    if (mode === 'entry') {
+      resetEditContextStack('entries', templateName, `Entry ${entries.length + 1}`)
+      setInspectorTarget('node')
+    }
   }
 
   /**
@@ -332,6 +757,12 @@ function Builder() {
         ? Math.min(entryIndex, nextEntries.length - 1)
         : null
       setSelectedEntryIndex(nextIndex)
+      if (mode === 'entry' && nextIndex !== null) {
+        const nextEntry = nextEntries[nextIndex]
+        if (nextEntry?.template_name) {
+          resetEditContextStack('entries', nextEntry.template_name, `Entry ${nextIndex + 1}`)
+        }
+      }
       return nextEntries
     })
   }
@@ -343,6 +774,10 @@ function Builder() {
     setSelectedEntryIndex(entryIndex)
     setMode('entry')
     setInspectorTarget('entry')
+    const entry = entries[entryIndex]
+    if (entry?.template_name) {
+      resetEditContextStack('entries', entry.template_name, `Entry ${entryIndex + 1}`)
+    }
   }
 
   /**
@@ -364,9 +799,23 @@ function Builder() {
    * Обновляет entry по индексу.
    */
   const handleUpdateEntry = (entryIndex: number, nextEntry: BuilderEntry) => {
+    const template = templates[nextEntry.template_name]
+    const sanitized = template
+      ? sanitizeOverridesForTemplate(nextEntry, template)
+      : { id: nextEntry.id, template_name: nextEntry.template_name }
+    const normalizedEntry: BuilderEntry = {
+      ...sanitized,
+      id: sanitized.id ?? nextEntry.id ?? createBuilderId(),
+    }
+
     setEntries(currentEntries => currentEntries.map((entry, index) => (
-      index === entryIndex ? nextEntry : entry
+      index === entryIndex ? normalizedEntry : entry
     )))
+
+    if (mode === 'entry' && entryIndex === selectedEntryIndexSafe && template) {
+      resetEditContextStack('entries', nextEntry.template_name, `Entry ${entryIndex + 1}`)
+      setInspectorTarget('node')
+    }
   }
 
   /**
@@ -438,6 +887,7 @@ function Builder() {
       setSelectedEntryIndex(nextEntryIndex)
       setMode('template')
       setInspectorTarget('node')
+      resetEditContextStack('template', nextTemplate, nextTemplate)
       const rootId = hydrated.templates[nextTemplate].id
       if (!rootId) {
         setLoadError('Не удалось определить id корня для активного шаблона.')
@@ -488,6 +938,17 @@ function Builder() {
                     setMode(value)
                     if (value === 'template') {
                       setInspectorTarget('node')
+                      const nextTemplate = templates[selectedTemplate] ? selectedTemplate : baseTemplateName
+                      if (nextTemplate) {
+                        resetEditContextStack('template', nextTemplate, nextTemplate)
+                      }
+                    }
+                    else {
+                      const entryIndex = selectedEntryIndexSafe ?? 0
+                      const entry = entries[entryIndex]
+                      if (entry?.template_name) {
+                        resetEditContextStack('entries', entry.template_name, `Entry ${entryIndex + 1}`)
+                      }
                     }
                   }
                 }}
@@ -517,8 +978,15 @@ function Builder() {
                       onRemove={handleRemoveNode}
                       onCollapse={handleCollapse}
                       onAdd={handleAddComponent}
+                      onAddTemplateRef={handleAddTemplateRef}
+                      templates={Object.keys(templates)}
+                      bannedTemplates={bannedTemplates}
                       activeTemplateName={activeTemplateName}
                       mode="template"
+                      allowStructureEditing={allowStructureEditing}
+                      breadcrumbs={breadcrumbs}
+                      onNavigateBack={visibleContextStack.length > 1 ? handleNavigateBack : undefined}
+                      onEditTemplateRef={handleEnterOverride}
                     />
                   </div>
                 </TabsContent>
@@ -543,8 +1011,15 @@ function Builder() {
                       onRemove={handleRemoveNode}
                       onCollapse={handleCollapse}
                       onAdd={handleAddComponent}
+                      onAddTemplateRef={handleAddTemplateRef}
+                      templates={Object.keys(templates)}
+                      bannedTemplates={bannedTemplates}
                       activeTemplateName={activeTemplateName}
                       mode="entry"
+                      allowStructureEditing={allowStructureEditing}
+                      breadcrumbs={breadcrumbs}
+                      onNavigateBack={visibleContextStack.length > 1 ? handleNavigateBack : undefined}
+                      onEditTemplateRef={handleEnterOverride}
                     />
                   </div>
                 </TabsContent>
@@ -568,8 +1043,10 @@ function Builder() {
                 entryIndex={selectedEntryIndexSafe}
                 onUpdateEntry={handleUpdateEntry}
                 templates={Object.keys(templates)}
+                bannedTemplates={bannedTemplates}
                 mode={mode}
                 target={inspectorTarget}
+                onUpdateTemplateRef={handleUpdateTemplateRef}
               />
             </aside>
           </ResizablePanel>

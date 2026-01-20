@@ -112,6 +112,10 @@ interface Props {
    */
   onSwap?: (fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => void
   /**
+   * Коллбек редактирования TemplateRef (переход в overrides).
+   */
+  onEditTemplateRef?: (id: string) => void
+  /**
    * Разрешает перетаскивание и изменение структуры.
    */
   draggable?: boolean
@@ -128,6 +132,7 @@ export function SortableTree({
   onRemove,
   onCollapse,
   onSwap,
+  onEditTemplateRef,
   draggable = true,
 }: Props) {
   const items = useMemo<TreeItems>(() => [tree], [tree])
@@ -189,20 +194,29 @@ export function SortableTree({
     }
   }, [flattenedItems, offsetLeft])
 
+  useEffect(() => {
+    return () => {
+      document.body.style.setProperty('cursor', '')
+    }
+  }, [])
+
   if (!draggable) {
     return (
       <>
-        {flattenedItems.map(({ id, title, items, collapsed, depth, type }) => {
+        {flattenedItems.map(({ id, title, items, collapsed, depth, type, kind }) => {
           const meta = builderComponentsByType[type] ?? { title: 'Unknown' }
+          const isTemplateRef = kind === 'template_ref'
           return (
             <TreeItem
               key={id}
               title={title}
-              description={meta.title}
+              description={isTemplateRef ? 'TemplateRef' : meta.title}
+              badge={isTemplateRef ? 'Шаблон' : undefined}
               selected={selectedId !== undefined && id.toString() === selectedId}
               depth={depth}
               indentationWidth={indentationWidth}
               collapsed={Boolean(collapsed && items.length)}
+              onEdit={isTemplateRef ? () => onEditTemplateRef?.(id.toString()) : undefined}
               onSelect={() => {
                 onSelect?.(id.toString())
               }}
@@ -231,19 +245,22 @@ export function SortableTree({
       onDragCancel={handleDragCancel}
     >
       <SortableContext items={sortedIds} strategy={verticalListSortingStrategy}>
-        {flattenedItems.map(({ id, title, items, collapsed, depth, type }) => {
+        {flattenedItems.map(({ id, title, items, collapsed, depth, type, kind }) => {
           const meta = builderComponentsByType[type] ?? { title: 'Unknown' }
+          const isTemplateRef = kind === 'template_ref'
           return (
             <SortableTreeItem
               key={id}
               id={id}
               title={title}
-              description={meta.title}
+              description={isTemplateRef ? 'TemplateRef' : meta.title}
+              badge={isTemplateRef ? 'Шаблон' : undefined}
               selected={selectedId !== undefined && id.toString() === selectedId}
               depth={id === activeId && projected ? projected.depth : depth}
               indentationWidth={indentationWidth}
               indicator={indicator}
               collapsed={Boolean(collapsed && items.length)}
+              onEdit={isTemplateRef ? () => onEditTemplateRef?.(id.toString()) : undefined}
               onSelect={() => {
                 onSelect?.(id.toString())
               }}
@@ -269,7 +286,10 @@ export function SortableTree({
                     clone
                     childCount={getChildCount(items, activeId) + 1}
                     title={activeItem.title}
-                    description={(builderComponentsByType[activeItem.type] ?? { title: 'Unknown' }).title}
+                    description={activeItem.kind === 'template_ref'
+                      ? 'TemplateRef'
+                      : (builderComponentsByType[activeItem.type] ?? { title: 'Unknown' }).title}
+                    badge={activeItem.kind === 'template_ref' ? 'Шаблон' : undefined}
                     indentationWidth={indentationWidth}
                   />
                 )

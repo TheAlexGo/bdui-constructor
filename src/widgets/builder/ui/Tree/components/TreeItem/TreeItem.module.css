@@ -74,7 +74,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
+  padding: var(--vertical-padding) 8px;
   border-radius: 8px;
   position: relative;
   background: rgba(241, 245, 249, 0.8);
@@ -145,7 +145,17 @@
   font-size: 12px;
 }
 
+.treeBadge {
+  margin-left: 6px;
+}
+
 .treeRowMeta {
   font-size: 10px;
   color: rgba(15, 23, 42, 0.6);
+}
+
+.treeRowActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }

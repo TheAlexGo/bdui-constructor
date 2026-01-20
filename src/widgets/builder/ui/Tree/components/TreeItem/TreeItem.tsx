@@ -1,7 +1,8 @@
 import type { HTMLAttributes } from 'react'
 import classNames from 'classnames'
-import { ChevronDown, Trash2 } from 'lucide-react'
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react'
 import React from 'react'
+import { Badge } from '@/components/ui/badge.tsx'
 import { Button } from '@/components/ui/button.tsx'
 
 import styles from './TreeItem.module.css'
@@ -19,22 +20,38 @@ export interface Props extends Omit<HTMLAttributes<HTMLLIElement>, 'id'> {
   indentationWidth: number
   title: string
   description?: string
+  /**
+   * Бейдж для обозначения типа узла.
+   */
+  badge?: string
   selected?: boolean
   onSelect?: () => void
   onCollapse?: () => void
   onRemove?: () => void
+  /**
+   * Коллбек перехода в редактирование overrides.
+   */
+  onEdit?: () => void
   wrapperRef?: (node: HTMLLIElement) => void
 }
 
-export function TreeItem({ ref, childCount, clone, depth, disableSelection, disableInteraction, ghost, handleProps, indentationWidth, indicator, selected, onSelect, collapsed, onCollapse, onRemove, style, title, description, wrapperRef, ...props }: Props & { ref?: React.Ref<HTMLDivElement | null> }) {
+export function TreeItem({ ref, childCount, clone, depth, disableSelection, disableInteraction, ghost, handleProps, indentationWidth, indicator, selected, onSelect, collapsed, onCollapse, onRemove, onEdit, style, title, description, badge, wrapperRef, ...props }: Props & { ref?: React.Ref<HTMLDivElement | null> }) {
   const depthSpacing = indentationWidth * depth
 
   /**
    * Останавливает всплытие, чтобы удаление не выбирало элемент.
    */
-  const handleRemoveClick = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const handleRemoveClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     onRemove?.()
+  }
+
+  /**
+   * Останавливает всплытие, чтобы редактирование не меняло выделение.
+   */
+  const handleEditClick = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    onEdit?.()
   }
   return (
     <li
@@ -72,20 +89,42 @@ export function TreeItem({ ref, childCount, clone, depth, disableSelection, disa
             </Button>
           )}
           <div className="flex flex-col gap-0.5">
-            <div className={styles.treeRowTitle}>{title}</div>
+            <div className={styles.treeRowTitle}>
+              {title}
+              {badge && (
+                <Badge variant="secondary" className={styles.treeBadge}>
+                  {badge}
+                </Badge>
+              )}
+            </div>
             <div className={styles.treeRowMeta}>{description}</div>
           </div>
         </div>
-        {!clone && onRemove && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onPointerDown={event => event.stopPropagation()}
-            onClick={handleRemoveClick}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+        {!clone && (
+          <div className={styles.treeRowActions}>
+            {onEdit && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onPointerDown={event => event.stopPropagation()}
+                onClick={handleEditClick}
+              >
+                <Pencil className="size-4" />
+              </Button>
+            )}
+            {onRemove && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onPointerDown={event => event.stopPropagation()}
+                onClick={handleRemoveClick}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
+          </div>
         )}
         {clone && childCount && childCount > 1
           ? (

@@ -75,7 +75,7 @@ export function getProjection(
   }
 }
 
-function getMaxDepth({ previousItem}: { previousItem: FlattenedItem }) {
+function getMaxDepth({ previousItem}: { previousItem: FlattenedItem | undefined }) {
   if (previousItem) {
     return previousItem.depth + 1
   }
@@ -83,7 +83,7 @@ function getMaxDepth({ previousItem}: { previousItem: FlattenedItem }) {
   return 0
 }
 
-function getMinDepth({ nextItem}: { nextItem: FlattenedItem }) {
+function getMinDepth({ nextItem}: { nextItem: FlattenedItem | undefined }) {
   if (nextItem) {
     return nextItem.depth
   }
@@ -110,7 +110,8 @@ export function flattenTree(items: TreeItems): FlattenedItem[] {
 }
 
 export function buildTree(flattenedItems: FlattenedItem[]): TreeItems {
-  const root: TreeItem = { id: 'root', type: 'container', title: 'Главный контейнер', items: [] }
+  const ROOT_TITLE = 'Главный контейнер'
+  const root: TreeItem = { id: 'root', type: 'container', title: ROOT_TITLE, items: [] }
   const nodes: Record<string, TreeItem> = { [root.id]: root }
   const items = flattenedItems.map(item => ({ ...item, items: [] }))
 
@@ -120,7 +121,7 @@ export function buildTree(flattenedItems: FlattenedItem[]): TreeItems {
     const parent = nodes[parentId] ?? findItem(items, parentId) ?? root
 
     nodes[id] = { id, items: itemChildren, type, title: item.title }
-    parent.items.push(item)
+    parent.items.push(nodes[id])
   }
 
   return root.items
@@ -153,25 +154,27 @@ export function findItemDeep(
   return undefined
 }
 
-export function removeItem(items: TreeItems, id: UniqueIdentifier): TreeItems {
+export function removeItem(items: TreeItems, id: UniqueIdentifier): [TreeItems, boolean] {
   const newItems: TreeItems = []
+  let changed = false
 
   for (const item of items) {
     if (item.id === id) {
+      changed = true
       continue
     }
 
     if (item.items.length) {
-      const nextItems: TreeItems = removeItem(item.items, id)
-      const shouldReplace = nextItems !== item.items
-      newItems.push(shouldReplace ? { ...item, items: nextItems } : item)
+      const [nextItems, childChanged] = removeItem(item.items, id)
+      newItems.push(childChanged ? { ...item, items: nextItems } : item)
+      changed = changed || childChanged
       continue
     }
 
     newItems.push(item)
   }
 
-  return newItems
+  return [newItems, changed]
 }
 
 export function setProperty<T extends keyof TreeItem>(

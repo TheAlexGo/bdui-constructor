@@ -121,6 +121,7 @@ export function TemplatesPanel({
                   onClick={() => {
                     setIsDialogOpen(false)
                     setNewTemplateName('')
+                    setNameError('')
                   }}
                 >
                   Отмена
@@ -210,6 +211,7 @@ function TemplateItem({ id, isActive, title, onSelect, onRemove, canRemove }: Te
         type="button"
         variant="ghost"
         size="icon"
+        aria-label="Удалить шаблон"
         disabled={!canRemove}
         onPointerDown={(event) => {
           event.stopPropagation()

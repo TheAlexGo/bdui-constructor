@@ -1,6 +1,13 @@
 import type { BuilderComponentType } from '@/entities/builder'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -12,13 +19,26 @@ interface RegistryPaletteProps {
    * Обработчик добавления нового компонента в дерево.
    */
   onAdd: (type: BuilderComponentType) => void
+  /**
+   * Обработчик добавления TemplateRef.
+   */
+  onAddTemplateRef: (templateName: string) => void
+  /**
+   * Список доступных шаблонов.
+   */
+  templates: string[]
+  /**
+   * Список запрещенных шаблонов.
+   */
+  bannedTemplates: string[]
 }
 
 /**
  * Панель добавления компонентов через Sheet.
  */
-export function RegistryPalette({ onAdd }: RegistryPaletteProps) {
+export function RegistryPalette({ onAdd, onAddTemplateRef, templates, bannedTemplates }: RegistryPaletteProps) {
   const [query, setQuery] = useState('')
+  const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false)
 
   /**
    * Отфильтрованный список компонентов по строке поиска.
@@ -35,6 +55,11 @@ export function RegistryPalette({ onAdd }: RegistryPaletteProps) {
       || component.type.toLowerCase().includes(normalizedQuery)
     ))
   }, [query])
+
+  const availableTemplates = useMemo(
+    () => templates.filter(template => !bannedTemplates.includes(template)),
+    [bannedTemplates, templates],
+  )
 
   return (
     <Sheet>
@@ -61,6 +86,46 @@ export function RegistryPalette({ onAdd }: RegistryPaletteProps) {
         </div>
         <ScrollArea className={styles.paletteScroll}>
           <div className={styles.paletteGrid}>
+            <div className={styles.paletteItem}>
+              <div className={styles.paletteText}>
+                <div className={styles.paletteTitle}>Шаблон</div>
+                <div className={styles.paletteDescription}>
+                  Ссылка на готовый template с собственными overrides.
+                </div>
+              </div>
+              <Button size="sm" variant="secondary" onClick={() => setIsTemplateDialogOpen(true)}>
+                Выбрать
+              </Button>
+              <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Выбор шаблона</DialogTitle>
+                    <DialogDescription>Укажите template, который будет вставлен как ссылка.</DialogDescription>
+                  </DialogHeader>
+                  <div className={styles.templateSelectList}>
+                    {availableTemplates.length > 0
+                      ? availableTemplates.map(template => (
+                          <Button
+                            key={template}
+                            variant="outline"
+                            className={styles.templateSelectItem}
+                            onClick={() => {
+                              onAddTemplateRef(template)
+                              setIsTemplateDialogOpen(false)
+                            }}
+                          >
+                            {template}
+                          </Button>
+                        ))
+                      : (
+                          <div className={styles.templateSelectEmpty}>
+                            Нет доступных шаблонов для выбора. Проверьте ограничения.
+                          </div>
+                        )}
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
             {filteredComponents.map(component => (
               <div key={component.type} className={styles.paletteItem}>
                 <div className={styles.paletteText}>

@@ -75,6 +75,9 @@ export function LoadDialog({ open, onOpenChange, onLoad, errorMessage }: LoadDia
     catch {
       setFileError('Не удалось прочитать файл. Попробуйте выбрать другой файл.')
     }
+    finally {
+      event.currentTarget.value = ''
+    }
   }
 
   return (

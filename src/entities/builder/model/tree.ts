@@ -1,10 +1,14 @@
 import type {
   BuilderComponentMeta,
   BuilderComponentType,
+  BuilderItem,
   BuilderNode,
   BuilderNodeLocation,
+  BuilderTemplateRef,
 } from './types'
+import { mapBuilderPropKey } from './propKeys'
 import { builderComponentsByType } from './registry'
+import { isBuilderNode } from './types'
 
 /**
  * Создает уникальный идентификатор для узла конструктора.
@@ -23,7 +27,7 @@ export function createBuilderId(): string {
 export function createBuilderNode(type: BuilderComponentType, meta: BuilderComponentMeta = builderComponentsByType[type]): BuilderNode {
   const props = meta.props.reduce<Record<string, unknown>>((acc, prop) => {
     if (prop.defaultValue !== undefined) {
-      acc[prop.key] = prop.defaultValue
+      acc[mapBuilderPropKey(prop.key)] = prop.defaultValue
     }
 
     return acc
@@ -41,9 +45,19 @@ export function createBuilderNode(type: BuilderComponentType, meta: BuilderCompo
 }
 
 /**
+ * Создает новую ноду-шаблон (TemplateRef) для дерева конструктора.
+ */
+export function createBuilderTemplateRef(templateName: string): BuilderTemplateRef {
+  return {
+    id: createBuilderId(),
+    template_name: templateName,
+  }
+}
+
+/**
  * Находит узел по id и возвращает его позицию в дереве.
  */
-export function findNodeById(root: BuilderNode, nodeId: string, parent: BuilderNode | null = null): BuilderNodeLocation | null {
+export function findNodeById(root: BuilderItem, nodeId: string, parent: BuilderNode | null = null): BuilderNodeLocation | null {
   if (root.id === nodeId) {
     return {
       node: root,
@@ -52,7 +66,7 @@ export function findNodeById(root: BuilderNode, nodeId: string, parent: BuilderN
     }
   }
 
-  if (!root.items) {
+  if (!isBuilderNode(root) || !root.items) {
     return null
   }
 
@@ -84,7 +98,49 @@ export function updateNodeById(root: BuilderNode, nodeId: string, updater: (node
 
   let changed = false
   const nextItems = root.items.map((item) => {
-    const nextItem = updateNodeById(item, nodeId, updater)
+    const nextItem = isBuilderNode(item) ? updateNodeById(item, nodeId, updater) : item
+    if (nextItem !== item) {
+      changed = true
+    }
+
+    return nextItem
+  })
+
+  if (!changed) {
+    return root
+  }
+
+  return {
+    ...root,
+    items: nextItems,
+  }
+}
+
+/**
+ * Обновляет любой элемент дерева (узел или TemplateRef) по id.
+ */
+export function updateItemById(root: BuilderNode, nodeId: string, updater: (node: BuilderItem) => BuilderItem): BuilderNode {
+  if (root.id === nodeId) {
+    const nextRoot = updater(root)
+    return isBuilderNode(nextRoot) ? nextRoot : root
+  }
+
+  if (!root.items) {
+    return root
+  }
+
+  let changed = false
+  const nextItems = root.items.map((item) => {
+    if (item.id === nodeId) {
+      changed = true
+      return updater(item)
+    }
+
+    if (!isBuilderNode(item)) {
+      return item
+    }
+
+    const nextItem = updateItemById(item, nodeId, updater)
     if (nextItem !== item) {
       changed = true
     }
@@ -105,7 +161,7 @@ export function updateNodeById(root: BuilderNode, nodeId: string, updater: (node
 /**
  * Добавляет дочерний узел в контейнер.
  */
-export function appendChildNode(root: BuilderNode, parentId: string, child: BuilderNode): BuilderNode {
+export function appendChildNode(root: BuilderNode, parentId: string, child: BuilderItem): BuilderNode {
   return updateNodeById(root, parentId, (node) => {
     const meta = builderComponentsByType[node.type]
     if (!meta?.isContainer) {
@@ -128,7 +184,7 @@ export function removeNodeById(root: BuilderNode, nodeId: string): BuilderNode {
   }
 
   let changed = false
-  const nextItems: BuilderNode[] = []
+  const nextItems: BuilderItem[] = []
 
   for (const item of root.items) {
     if (item.id === nodeId) {
@@ -136,7 +192,7 @@ export function removeNodeById(root: BuilderNode, nodeId: string): BuilderNode {
       continue
     }
 
-    const nextItem = removeNodeById(item, nodeId)
+    const nextItem = isBuilderNode(item) ? removeNodeById(item, nodeId) : item
     if (nextItem !== item) {
       changed = true
     }
@@ -165,11 +221,17 @@ export function moveNode(root: BuilderNode, fromParentId: string, fromIndex: num
 
   const fromLocation = findNodeById(root, fromParentId)
   const toLocation = findNodeById(root, toParentId)
-  if (!fromLocation?.node.items || !toLocation) {
+  if (!fromLocation?.node || !toLocation) {
+    return root
+  }
+  if (!isBuilderNode(toLocation.node)) {
     return root
   }
   const toMeta = builderComponentsByType[toLocation.node.type]
-  if (!toMeta.isContainer) {
+  if (!toMeta?.isContainer) {
+    return root
+  }
+  if (!isBuilderNode(fromLocation.node) || !fromLocation.node.items) {
     return root
   }
 
@@ -196,7 +258,7 @@ export function moveNode(root: BuilderNode, fromParentId: string, fromIndex: num
     })
   }
 
-  let movedNode: BuilderNode | null = null
+  let movedNode: BuilderItem | null = null
   const nextRoot = updateNodeById(root, fromParentId, (node) => {
     if (!node.items) {
       return node
