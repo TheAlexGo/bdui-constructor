@@ -1,13 +1,12 @@
 import type { UniqueIdentifier } from '@dnd-kit/core'
 
-import { CircleQuestionMarkIcon, PlusIcon, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import styles from './Builder.module.css'
 
 interface TemplatesPanelProps {
@@ -85,33 +84,15 @@ export function TemplatesPanel({
   return (
     <Card className={`${styles.panel} ${styles.panelFill} ${styles.entriesPanel}`}>
       <CardHeader>
-        <div className="flex justify-between items-center gap-3">
-          <div className="flex items-center gap-1">
-            <CardTitle>Шаблоны</CardTitle>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm">
-                  <CircleQuestionMarkIcon className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Выберите шаблон для редактирования структуры.</p>
-              </TooltipContent>
-            </Tooltip>
-          </div>
+        <CardTitle>Шаблоны</CardTitle>
+        <CardDescription>Выберите шаблон для редактирования структуры.</CardDescription>
+      </CardHeader>
+      <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
+        <div className={styles.entriesActions}>
           <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="icon-sm">
-                    <PlusIcon className="size-4" />
-                  </Button>
-                </DialogTrigger>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Добавить новый шаблон</p>
-              </TooltipContent>
-            </Tooltip>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="outline">Новый шаблон</Button>
+            </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Новый шаблон</DialogTitle>
@@ -152,8 +133,6 @@ export function TemplatesPanel({
             </DialogContent>
           </Dialog>
         </div>
-      </CardHeader>
-      <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
         <div className={styles.entriesScroll}>
           <ScrollArea className={styles.entriesList}>
             <div className={styles.entriesListInner}>

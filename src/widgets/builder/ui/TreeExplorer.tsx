@@ -1,11 +1,8 @@
 import type { BuilderComponentType, BuilderItem, BuilderNode } from '@/entities/builder'
 import type { TreeItem } from '@/widgets/builder/ui/Tree/types.ts'
-import { CircleQuestionMarkIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button.tsx'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip.tsx'
 import { builderComponentsByType, isTemplateRef } from '@/entities/builder'
 import { RegistryPalette } from '@/widgets/builder/ui/RegistryPalette'
 import { SortableTree } from '@/widgets/builder/ui/Tree/SortableTree.tsx'
@@ -122,23 +119,7 @@ export function TreeExplorer({
     <Card className={`${styles.panel} ${styles.panelFill} ${styles.treePanel}`}>
       <CardHeader className={styles.panelHeader}>
         <div className={styles.panelHeaderRow}>
-          <div className="flex items-center gap-1">
-            <CardTitle>Структура</CardTitle>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm">
-                  <CircleQuestionMarkIcon className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>
-                  {isTemplateMode
-                    ? 'Выберите элемент для редактирования или перестановки.'
-                    : 'Выберите элемент, чтобы задать значения для entry.'}
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </div>
+          <CardTitle>Структура</CardTitle>
           {hasHeaderActions && (
             <div className={styles.panelHeaderActions}>
               <RegistryPalette
@@ -169,6 +150,11 @@ export function TreeExplorer({
             </div>
           </div>
         )}
+        <CardDescription>
+          {isTemplateMode
+            ? 'Выберите элемент для редактирования или перестановки.'
+            : 'Выберите элемент, чтобы задать значения для entry.'}
+        </CardDescription>
       </CardHeader>
       <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
         <ScrollArea className={styles.treeScroll}>

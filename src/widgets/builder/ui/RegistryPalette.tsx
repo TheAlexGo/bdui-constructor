@@ -1,5 +1,4 @@
 import type { BuilderComponentType } from '@/entities/builder'
-import { PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,7 +11,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip.tsx'
 import { builderComponentsRegistry } from '@/entities/builder'
 import styles from './Builder.module.css'
 
@@ -65,18 +63,11 @@ export function RegistryPalette({ onAdd, onAddTemplateRef, templates, bannedTemp
 
   return (
     <Sheet>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="icon-sm">
-              <PlusIcon className="size-4" />
-            </Button>
-          </SheetTrigger>
-        </TooltipTrigger>
-        <TooltipContent>
-          <p>Добавить блок</p>
-        </TooltipContent>
-      </Tooltip>
+      <SheetTrigger asChild>
+        <Button size="sm" variant="secondary">
+          Добавить блок
+        </Button>
+      </SheetTrigger>
       <SheetContent side="left" className={styles.paletteSheet}>
         <SheetHeader className={styles.paletteSheetHeader}>
           <SheetTitle>Палитра блоков</SheetTitle>
