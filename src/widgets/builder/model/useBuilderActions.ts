@@ -1,19 +1,17 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { BuilderContextTreeData } from './types'
-import type {
-  BuilderComponentType,
-  BuilderEditContext,
-  BuilderEntry,
-  BuilderItem,
-  BuilderNode,
-} from '@/entities/builder'
+import type { BuilderComponentType, BuilderEditContext, BuilderEntry, BuilderItem, BuilderNode } from '@/entities/builder'
 import { useCallback } from 'react'
 import {
+
   appendChildNode,
+
   applyItemsOverride,
+
   applyNodeOverrides,
   applyTemplateRefOverride,
   builderComponentsByType,
+  buildVirtualTree,
   createBuilderId,
   createBuilderNode,
   createBuilderTemplateRef,
@@ -24,6 +22,7 @@ import {
   moveNode,
   removeNodeById,
   sanitizeOverridesForTemplate,
+  setNodeBindingProps,
   toggleNodeCollapsed,
   updateItemById,
   updateNodeById,
@@ -437,21 +436,44 @@ export function useBuilderActions({
 
   const handleCollapse = useCallback((nodeId: string) => {
     if (!isTemplateContext) {
+      setTemplates((currentTemplates) => {
+        const currentTree = currentTemplates[activeTemplateName]
+        if (!currentTree) {
+          return currentTemplates
+        }
+
+        return {
+          ...currentTemplates,
+          [activeTemplateName]: toggleNodeCollapsed(currentTree, nodeId),
+        }
+      })
+    }
+
+    // override-context: пишем collapsed в props override
+    if (!activeTree || !activeOverrides || !isTemplateRef(activeOverrides)) {
       return
     }
 
-    setTemplates((currentTemplates) => {
-      const currentTree = currentTemplates[activeTemplateName]
-      if (!currentTree) {
-        return currentTemplates
-      }
+    const location = findNodeById(activeTree, nodeId)
+    if (!location?.node) {
+      return
+    }
 
-      return {
-        ...currentTemplates,
-        [activeTemplateName]: toggleNodeCollapsed(currentTree, nodeId),
-      }
-    })
-  }, [activeTemplateName, isTemplateContext, setTemplates])
+    // collapsed может быть на любом BuilderItem, но обычно на нодах
+    const currentCollapsed = Boolean((location.node as any).collapsed)
+    const nextCollapsed = !currentCollapsed
+
+    // если collapsed выключаем — лучше удалить (undefined)
+    const nextOverrides = setNodeBindingProps(
+      activeOverrides,
+      nodeId,
+      {
+        collapsed: nextCollapsed ? true : undefined,
+      },
+    )
+
+    setOverridesForContext(activeContextIndex, nextOverrides)
+  }, [activeContextIndex, activeOverrides, activeTemplateName, activeTree, isTemplateContext, setOverridesForContext, setTemplates])
 
   const handleSwapNode = useCallback((fromParentId: string, fromIndex: number, toParentId: string, toIndex: number) => {
     if (isTemplateContext) {
@@ -473,35 +495,31 @@ export function useBuilderActions({
       return
     }
 
-    const fromItems = getVirtualItems(activeTree, fromParentId)
-    const toItems = fromParentId === toParentId ? fromItems : getVirtualItems(activeTree, toParentId)
-    const movedItem = fromItems[fromIndex]
-    if (!movedItem) {
-      return
-    }
+    const movedTree = moveNode(activeTree, fromParentId, fromIndex, toParentId, toIndex)
 
-    if (fromParentId === toParentId) {
-      const itemsCopy = [...fromItems]
-      const [moved] = itemsCopy.splice(fromIndex, 1)
-      if (!moved) {
-        return
-      }
-      const nextIndex = Math.min(Math.max(toIndex, 0), itemsCopy.length)
-      itemsCopy.splice(nextIndex, 0, moved)
-      const nextOverrides = applyItemsOverride(activeOverrides, activeTree, activeOwnerMap, fromParentId, itemsCopy)
-      setOverridesForContext(activeContextIndex, nextOverrides)
-      return
-    }
+    // Итоговые items после мува (включая результат валидации / индексации)
+    const nextFromItems = getVirtualItems(movedTree, fromParentId)
+    const nextToItems = fromParentId === toParentId ? nextFromItems : getVirtualItems(movedTree, toParentId)
 
-    const fromCopy = [...fromItems]
-    fromCopy.splice(fromIndex, 1)
-    const toCopy = [...toItems]
-    const nextIndex = Math.min(Math.max(toIndex, 0), toCopy.length)
-    toCopy.splice(nextIndex, 0, movedItem)
+    const overrides1 = applyItemsOverride(
+      activeOverrides,
+      activeTree,
+      activeOwnerMap,
+      fromParentId,
+      nextFromItems,
+    )
 
-    const withFrom = applyItemsOverride(activeOverrides, activeTree, activeOwnerMap, fromParentId, fromCopy)
-    const withTo = applyItemsOverride(withFrom, activeTree, activeOwnerMap, toParentId, toCopy)
-    setOverridesForContext(activeContextIndex, withTo)
+    const { tree: tree1, ownerMap: ownerMap1 } = buildVirtualTree(activeTree, overrides1)
+
+    const overrides2 = applyItemsOverride(
+      overrides1,
+      tree1,
+      ownerMap1,
+      toParentId,
+      nextToItems,
+    )
+
+    setOverridesForContext(activeContextIndex, overrides2)
   }, [
     activeContextIndex,
     activeOverrides,

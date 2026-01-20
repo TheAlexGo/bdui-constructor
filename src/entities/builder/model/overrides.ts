@@ -238,7 +238,7 @@ function ensureBuilderItem(item: BuilderItem | Item): BuilderItem {
   }
 }
 
-function setNodeBindingProps(overrides: TemplateRef, nodeId: string, nextValues: Record<string, unknown>): TemplateRef {
+export function setNodeBindingProps(overrides: TemplateRef, nodeId: string, nextValues: Record<string, unknown>): TemplateRef {
   const current = getNodeBinding(overrides[nodeId]) ?? {}
   const nextBinding: NodeBinding = { ...current }
 

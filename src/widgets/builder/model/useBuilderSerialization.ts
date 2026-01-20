@@ -25,6 +25,10 @@ export interface BuilderSerializationParams {
    * Имя активного шаблона для режима template.
    */
   activeTemplateName: string
+  /**
+   * Активное дерево
+   */
+  activeTree: BuilderNode
 }
 
 /**
@@ -33,27 +37,34 @@ export interface BuilderSerializationParams {
 export function useBuilderSerialization({
   templates,
   entries,
-  mode,
+  // mode,
   activeTemplateName,
+  activeTree,
 }: BuilderSerializationParams) {
   const actionsRegistry = useMemo(() => new ActionsRegistry(), [])
 
+  const virtualTemplateKey = `__${activeTemplateName}__`
+  const virtualTemplateForPreview = useMemo(() => ({
+    [virtualTemplateKey]: activeTree,
+  }), [activeTree, virtualTemplateKey])
+
   const serializedTree = useMemo(
-    () => buildSerializedTree(templates, entries),
-    [entries, templates],
+    () => buildSerializedTree({ ...templates, ...virtualTemplateForPreview }, entries),
+    [entries, templates, virtualTemplateForPreview],
   )
 
   const previewEntries = useMemo<BuilderEntry[]>(() => {
-    if (mode === 'entry') {
-      return serializedTree.entries
-    }
+    // Если нужно показывать всё дерево сразу, то расскоментировать
+    // if (mode === 'entry') {
+    //   return serializedTree.entries
+    // }
 
     if (!activeTemplateName) {
       return []
     }
 
-    return [{ id: `preview-${activeTemplateName}`, template_name: activeTemplateName }]
-  }, [activeTemplateName, mode, serializedTree.entries])
+    return [{ id: `preview-${activeTemplateName}`, template_name: virtualTemplateKey }]
+  }, [activeTemplateName, virtualTemplateKey])
 
   const rendererProps = useMemo(() => ({
     componentsRegistry,

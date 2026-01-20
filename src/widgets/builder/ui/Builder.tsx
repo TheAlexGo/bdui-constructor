@@ -106,6 +106,7 @@ function Builder() {
     entries,
     mode,
     activeTemplateName,
+    activeTree,
   })
 
   const { copyError, handleCopyTree } = useClipboardJson()
