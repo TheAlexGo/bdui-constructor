@@ -11,6 +11,42 @@ import type {
 import { isTemplateRef } from './types'
 
 /**
+ * Очищает любое значение от служебных полей (_id).
+ */
+function cleanValue(value: unknown): unknown {
+  if (value === null || value === undefined) {
+    return value
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(cleanValue)
+  }
+
+  if (typeof value === 'object') {
+    const obj = value as Record<string, unknown>
+    const cleaned: Record<string, unknown> = {}
+    
+    for (const [key, val] of Object.entries(obj)) {
+      // Пропускаем служебные поля
+      if (key === '_id') {
+        continue
+      }
+      
+      // Если объект содержит только _id и value, извлекаем value
+      if (Object.keys(obj).length === 2 && '_id' in obj && 'value' in obj) {
+        return cleanValue(obj.value)
+      }
+      
+      cleaned[key] = cleanValue(val)
+    }
+    
+    return cleaned
+  }
+
+  return value
+}
+
+/**
  * Удаляет внутренние поля из узла перед сериализацией.
  */
 export function stripInternalFields(node: BuilderItem): BuilderTemplateNode | BuilderTemplateRef {
@@ -25,12 +61,18 @@ export function stripInternalFields(node: BuilderItem): BuilderTemplateNode | Bu
 
   const { id, type, items, collapsed, ...rest } = node
   const nextItems = items?.map(stripInternalFields)
+  
+  // Очищаем все свойства от служебных полей
+  const cleanedRest: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(rest)) {
+    cleanedRest[key] = cleanValue(value)
+  }
 
   return {
     id,
     type,
     ...(nextItems ? { items: nextItems } : {}),
-    ...rest,
+    ...cleanedRest,
   }
 }
 

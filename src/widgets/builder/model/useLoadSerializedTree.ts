@@ -1,3 +1,4 @@
+import type { Var } from '@ok/bdui-renderer'
 import type { Dispatch, SetStateAction } from 'react'
 import type { BuilderInspectorTarget, BuilderMode } from './types'
 import type { BuilderEntry, BuilderNode, BuilderSerializedTree } from '@/entities/builder'
@@ -16,6 +17,10 @@ export interface LoadSerializedTreeParams {
    * Сеттер entries.
    */
   setEntries: Dispatch<SetStateAction<BuilderEntry[]>>
+  /**
+   * Сеттер переменных.
+   */
+  setVariables: Dispatch<SetStateAction<Record<string, Var>>>
   /**
    * Сеттер выбранного шаблона.
    */
@@ -52,6 +57,7 @@ export interface LoadSerializedTreeParams {
 export function useLoadSerializedTree({
   setTemplates,
   setEntries,
+  setVariables,
   setSelectedTemplate,
   setSelectedEntryIndex,
   setMode,
@@ -93,6 +99,7 @@ export function useLoadSerializedTree({
 
       setTemplates(hydrated.templates)
       setEntries(nextEntries)
+      setVariables(hydrated.variables)
       setSelectedTemplate(nextTemplate)
       setSelectedEntryIndex(nextEntryIndex)
       setMode('template')
@@ -119,6 +126,7 @@ export function useLoadSerializedTree({
     setSelectedId,
     setSelectedTemplate,
     setTemplates,
+    setVariables,
   ])
 
   return {

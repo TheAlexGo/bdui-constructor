@@ -1,3 +1,4 @@
+import type { Var } from '@ok/bdui-renderer'
 import type { BuilderEntry } from '@/entities/builder'
 import { BDUIRenderer } from '@ok/bdui-renderer'
 import classNames from 'classnames'
@@ -24,6 +25,7 @@ import { LoadDialog } from './LoadDialog'
 import { PreviewPanel } from './PreviewPanel'
 import { TemplatesPanel } from './TemplatesPanel'
 import { TreeExplorer } from './TreeExplorer'
+import { VariablesPanel } from './VariablesPanel'
 
 /**
  * Главный виджет конструктора BDUI-интерфейсов.
@@ -44,6 +46,8 @@ function Builder() {
     setMode,
     inspectorTarget,
     setInspectorTarget,
+    variables,
+    setVariables,
     fallbackTemplateName,
     selectedEntryIndexSafe,
     selectedEntry,
@@ -104,6 +108,7 @@ function Builder() {
   const { serializedTree, rendererProps } = useBuilderSerialization({
     templates,
     entries,
+    variables,
     mode,
     activeTemplateName,
     activeTree,
@@ -114,6 +119,7 @@ function Builder() {
   const { loadError, handleLoadTree } = useLoadSerializedTree({
     setTemplates,
     setEntries,
+    setVariables,
     setSelectedTemplate,
     setSelectedEntryIndex,
     setMode,
@@ -127,7 +133,7 @@ function Builder() {
   const allowStructureEditing = true
 
   const handleModeChange = useCallback((value: string) => {
-    if (value !== 'template' && value !== 'entry') {
+    if (value !== 'template' && value !== 'entry' && value !== 'variables') {
       return
     }
 
@@ -139,12 +145,15 @@ function Builder() {
         resetEditContextStack('template', nextTemplate, nextTemplate)
       }
     }
-    else {
+    else if (value === 'entry') {
       const entryIndex = selectedEntryIndexSafe ?? 0
       const entry = entries[entryIndex]
       if (entry?.template_name) {
         resetEditContextStack('entries', entry.template_name, `Entry ${entryIndex + 1}`)
       }
+    }
+    else if (value === 'variables') {
+      setInspectorTarget('node')
     }
   }, [
     baseTemplateName,
@@ -342,6 +351,32 @@ function Builder() {
     handleCopyTree(serializedTree)
   }, [handleCopyTree, serializedTree])
 
+  const handleAddVariable = useCallback((variable: Var) => {
+    setVariables(current => ({
+      ...current,
+      [variable.name]: variable,
+    }))
+  }, [setVariables])
+
+  const handleUpdateVariable = useCallback((oldName: string, variable: Var) => {
+    setVariables((current) => {
+      const next = { ...current }
+      if (oldName !== variable.name) {
+        delete next[oldName]
+      }
+      next[variable.name] = variable
+      return next
+    })
+  }, [setVariables])
+
+  const handleRemoveVariable = useCallback((name: string) => {
+    setVariables((current) => {
+      const next = { ...current }
+      delete next[name]
+      return next
+    })
+  }, [setVariables])
+
   if (!activeTree) {
     return null
   }
@@ -384,6 +419,7 @@ function Builder() {
                 <TabsList className={styles.tabsList}>
                   <TabsTrigger value="template">Шаблоны</TabsTrigger>
                   <TabsTrigger value="entry">Entries</TabsTrigger>
+                  <TabsTrigger value="variables">Переменные</TabsTrigger>
                 </TabsList>
                 <TabsContent value="template" className={styles.tabContent}>
                   <ResizablePanelGroup orientation="vertical">
@@ -454,6 +490,14 @@ function Builder() {
                     </ResizablePanel>
                   </ResizablePanelGroup>
                 </TabsContent>
+                <TabsContent value="variables" className={styles.tabContent}>
+                  <VariablesPanel
+                    variables={variables}
+                    onAdd={handleAddVariable}
+                    onUpdate={handleUpdateVariable}
+                    onRemove={handleRemoveVariable}
+                  />
+                </TabsContent>
               </Tabs>
             </aside>
           </ResizablePanel>
@@ -478,6 +522,7 @@ function Builder() {
                 mode={mode}
                 target={inspectorTarget}
                 onUpdateTemplateRef={handleUpdateTemplateRef}
+                variables={variables}
               />
             </aside>
           </ResizablePanel>

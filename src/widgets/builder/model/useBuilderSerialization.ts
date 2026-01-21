@@ -1,3 +1,4 @@
+import type { Var } from '@ok/bdui-renderer'
 import type { BuilderMode } from './types'
 import type { BuilderEntry, BuilderNode } from '@/entities/builder'
 import { ActionsRegistry } from '@ok/bdui-renderer'
@@ -18,6 +19,10 @@ export interface BuilderSerializationParams {
    */
   entries: BuilderEntry[]
   /**
+   * Переменные, доступные в шаблонах.
+   */
+  variables: Record<string, Var>
+  /**
    * Активный режим конструктора.
    */
   mode: BuilderMode
@@ -37,6 +42,7 @@ export interface BuilderSerializationParams {
 export function useBuilderSerialization({
   templates,
   entries,
+  variables,
   // mode,
   activeTemplateName,
   activeTree,
@@ -49,8 +55,8 @@ export function useBuilderSerialization({
   }), [activeTree, virtualTemplateKey])
 
   const serializedTree = useMemo(
-    () => buildSerializedTree({ ...templates, ...virtualTemplateForPreview }, entries),
-    [entries, templates, virtualTemplateForPreview],
+    () => buildSerializedTree({ ...templates, ...virtualTemplateForPreview }, entries, variables),
+    [entries, templates, variables, virtualTemplateForPreview],
   )
 
   const previewEntries = useMemo<BuilderEntry[]>(() => {

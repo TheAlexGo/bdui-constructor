@@ -1,3 +1,4 @@
+import type { Var } from '@ok/bdui-renderer'
 import type { BuilderInspectorTarget, BuilderMode } from './types'
 import type { BuilderEntry, BuilderNode } from '@/entities/builder'
 import { useMemo, useState } from 'react'
@@ -20,6 +21,7 @@ export function useBuilderState() {
   const [selectedEntryIndex, setSelectedEntryIndex] = useState<number | null>(0)
   const [mode, setMode] = useState<BuilderMode>('template')
   const [inspectorTarget, setInspectorTarget] = useState<BuilderInspectorTarget>('node')
+  const [variables, setVariables] = useState<Record<string, Var>>({})
 
   const fallbackTemplateName = useMemo(
     () => getFallbackTemplateName(templates),
@@ -64,6 +66,8 @@ export function useBuilderState() {
     setMode,
     inspectorTarget,
     setInspectorTarget,
+    variables,
+    setVariables,
     fallbackTemplateName,
     selectedEntryIndexSafe,
     selectedEntry,

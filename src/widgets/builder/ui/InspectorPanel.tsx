@@ -1,3 +1,5 @@
+import type { Var } from '@ok/bdui-renderer'
+import type { BuilderMode } from '../model/types'
 import type { BuilderEntry, BuilderNode } from '@/entities/builder'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -43,7 +45,7 @@ interface InspectorPanelProps {
   /**
    * Текущий режим редактирования.
    */
-  mode: 'template' | 'entry'
+  mode: BuilderMode
   /**
    * Что редактируется в инспекторе.
    */
@@ -52,6 +54,10 @@ interface InspectorPanelProps {
    * Обновляет TemplateRef в дереве.
    */
   onUpdateTemplateRef?: (nodeId: string, nextTemplateName: string) => void
+  /**
+   * Переменные, доступные в шаблонах.
+   */
+  variables?: Record<string, Var>
 }
 
 /**
@@ -69,6 +75,7 @@ export function InspectorPanel({
   mode,
   target,
   onUpdateTemplateRef,
+  variables = {},
 }: InspectorPanelProps) {
   const isEntrySettings = mode === 'entry' && target === 'entry'
 
@@ -265,6 +272,7 @@ export function InspectorPanel({
                         schema={prop}
                         value={selected[resolvedKey]}
                         onChange={(_, value) => onUpdate(selected.id, { [resolvedKey]: value })}
+                        variables={variables}
                       />
                     )
                   })}

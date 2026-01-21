@@ -79,17 +79,9 @@ interface TreeExplorerProps {
 }
 
 /**
- * Возвращает подпись для узла дерева на основе его типа и свойств.
+ * Возвращает подпись для узла дерева на основе его типа.
  */
 function getNodeLabel(node: BuilderNode): string {
-  if (node.type === 'button') {
-    return String(node.label ?? 'Кнопка')
-  }
-
-  if (node.type === 'input') {
-    return String(node.placeholder ?? 'Поле ввода')
-  }
-
   return builderComponentsByType[node.type]?.title || 'Unknown'
 }
 
@@ -213,12 +205,11 @@ function convertItems(node: BuilderItem): TreeItem {
     }
   }
 
-  const meta = builderComponentsByType[node.type]
   const result: TreeItem = {
     id: node.id,
     type: node.type,
     title: getNodeLabel(node),
-    description: meta.title,
+    description: node.id,
     collapsed: node.collapsed,
     selected: false,
     items: [],

@@ -1,6 +1,8 @@
+import type { Var } from '@ok/bdui-renderer'
 import type { ChangeEvent } from 'react'
-import type { BuilderPropSchema } from '@/entities/builder'
+import type { VarMode } from '../lib/varUtils'
 
+import type { BuilderPropSchema } from '@/entities/builder'
 import { ChevronDown, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -16,7 +18,12 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { convertToVarMode, detectVarMode } from '../lib/varUtils'
 import styles from './Builder.module.css'
+import { FieldByVarEditor } from './FieldByVarEditor'
+import { InterpolationEditor } from './InterpolationEditor'
+import { VarModeSelector } from './VarModeSelector'
+import { VarRuleEditor } from './VarRuleEditor'
 
 let shadowIdSeed = 0
 
@@ -41,16 +48,33 @@ interface PropFieldProps {
    * Коллбек изменения значения свойства.
    */
   onChange: (key: string, value: unknown) => void
+  /**
+   * Доступные переменные для привязки.
+   */
+  variables?: Record<string, Var>
+  /**
+   * Уровень вложенности (для отступов).
+   */
+  nestingLevel?: number
 }
 
 /**
  * Универсальное поле редактирования для инспектора.
  */
-export function PropField({ schema, value, onChange }: PropFieldProps) {
+export function PropField({ schema, value, onChange, variables = {}, nestingLevel = 0 }: PropFieldProps) {
   const fieldId = `prop-${schema.key}`
   const descriptionId = `${fieldId}-description`
   const jsonDefault = schema.control === 'json' ? formatJsonValue(value) : ''
   const [jsonText, setJsonText] = useState(jsonDefault)
+
+  // Определяем текущий режим редактирования
+  const varMode = detectVarMode(value)
+  const hasVariables = Object.keys(variables).length > 0
+
+  const handleVarModeChange = (nextMode: VarMode) => {
+    const nextValue = convertToVarMode(value, nextMode, variables)
+    onChange(schema.key, nextValue)
+  }
 
   const handleTextChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     onChange(schema.key, event.target.value)
@@ -312,323 +336,406 @@ export function PropField({ schema, value, onChange }: PropFieldProps) {
     )
   }
 
-  return (
-    <div className={styles.field}>
-      <div className={styles.fieldHeader}>
-        <Label className={styles.fieldLabel} htmlFor={fieldId}>{schema.label}</Label>
-        <p id={descriptionId} className={styles.fieldDescription}>{schema.description}</p>
+  // Рендерим редакторы переменных, если режим не статический
+  if (hasVariables && varMode !== 'static') {
+    return (
+      <div className={styles.field} style={{ paddingLeft: nestingLevel > 0 ? `${nestingLevel * 16}px` : undefined }}>
+        <Collapsible defaultOpen={nestingLevel === 0}>
+          <CollapsibleTrigger asChild>
+            <button type="button" className={styles.propFieldTrigger}>
+              <Label className={styles.propFieldLabel}>{schema.label}</Label>
+              <ChevronDown className={styles.propFieldChevron} />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className={styles.fieldHeader}>
+              <p id={descriptionId} className={styles.fieldDescription}>{schema.description}</p>
+            </div>
+            <div className={styles.varModeRow}>
+              <Label className={styles.varModeLabel} htmlFor={`${fieldId}-varMode`}>
+                Режим редактирования
+              </Label>
+              <VarModeSelector
+                id={`${fieldId}-varMode`}
+                mode={varMode}
+                onChange={handleVarModeChange}
+              />
+            </div>
+            <div className={styles.fieldControl}>
+              {varMode === 'interpolation' && (
+                <InterpolationEditor
+                  id={fieldId}
+                  value={typeof value === 'string' ? value : ''}
+                  onChange={nextValue => onChange(schema.key, nextValue)}
+                  variables={variables}
+                  placeholder={schema.placeholder}
+                />
+              )}
+              {varMode === 'mapping' && (
+                <VarRuleEditor
+                  id={fieldId}
+                  value={value as any}
+                  onChange={nextValue => onChange(schema.key, nextValue)}
+                  variables={variables}
+                  schema={schema}
+                />
+              )}
+              {varMode === 'array' && (
+                <FieldByVarEditor
+                  id={fieldId}
+                  value={value as any}
+                  onChange={nextValue => onChange(schema.key, nextValue)}
+                  variables={variables}
+                  schema={schema}
+                />
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
-      <div className={styles.fieldControl}>
-        {schema.control === 'text' && (
-          <Input
-            id={fieldId}
-            value={typeof value === 'string' ? value : ''}
-            placeholder={schema.placeholder}
-            aria-describedby={descriptionId}
-            onChange={handleTextChange}
-          />
-        )}
-        {schema.control === 'textarea' && (
-          <Textarea
-            id={fieldId}
-            value={typeof value === 'string' ? value : ''}
-            placeholder={schema.placeholder}
-            aria-describedby={descriptionId}
-            onChange={handleTextChange}
-          />
-        )}
-        {schema.control === 'number' && (
-          <Input
-            id={fieldId}
-            type="number"
-            value={typeof value === 'number' ? value : ''}
-            min={schema.min}
-            max={schema.max}
-            step={schema.step}
-            aria-describedby={descriptionId}
-            onChange={handleNumberChange}
-          />
-        )}
-        {schema.control === 'boolean' && (
-          <div className={styles.switchRow}>
-            <Switch
-              id={fieldId}
-              checked={Boolean(value)}
-              aria-describedby={descriptionId}
-              onCheckedChange={(checked: boolean) => onChange(schema.key, checked)}
-            />
-            <span className={styles.switchLabel}>{value ? 'Да' : 'Нет'}</span>
-          </div>
-        )}
-        {schema.control === 'select' && (() => {
-          const options = schema.options ?? []
-          const isDisabled = options.length === 0
-          const currentValue = typeof value === 'string' ? value : String(schema.defaultValue ?? '')
+    )
+  }
 
-          return (
-            <Select
-              value={isDisabled ? '' : currentValue}
-              onValueChange={(nextValue: string) => onChange(schema.key, nextValue)}
-              disabled={isDisabled}
-            >
-              <SelectTrigger id={fieldId} disabled={isDisabled} aria-describedby={descriptionId}>
-                <SelectValue placeholder={isDisabled ? 'Нет доступных вариантов' : (schema.placeholder ?? 'Выберите значение')} />
-              </SelectTrigger>
-              <SelectContent>
-                {options.length > 0
-                  ? options.map(option => (
+  return (
+    <div className={styles.field} style={{ paddingLeft: nestingLevel > 0 ? `${nestingLevel * 16}px` : undefined }}>
+      <Collapsible defaultOpen={nestingLevel === 0}>
+        <CollapsibleTrigger asChild>
+          <button type="button" className={styles.propFieldTrigger}>
+            <Label className={styles.propFieldLabel}>{schema.label}</Label>
+            <ChevronDown className={styles.propFieldChevron} />
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className={styles.fieldHeader}>
+            <p id={descriptionId} className={styles.fieldDescription}>{schema.description}</p>
+          </div>
+          {hasVariables && (
+            <div className={styles.varModeRow}>
+              <Label className={styles.varModeLabel} htmlFor={`${fieldId}-varMode`}>
+                Режим редактирования
+              </Label>
+              <VarModeSelector
+                id={`${fieldId}-varMode`}
+                mode={varMode}
+                onChange={handleVarModeChange}
+              />
+            </div>
+          )}
+          <div className={styles.fieldControl}>
+            {schema.control === 'text' && (
+              <Input
+                id={fieldId}
+                value={typeof value === 'string' ? value : ''}
+                placeholder={schema.placeholder}
+                aria-describedby={descriptionId}
+                onChange={handleTextChange}
+              />
+            )}
+            {schema.control === 'textarea' && (
+              <Textarea
+                id={fieldId}
+                value={typeof value === 'string' ? value : ''}
+                placeholder={schema.placeholder}
+                aria-describedby={descriptionId}
+                onChange={handleTextChange}
+              />
+            )}
+            {schema.control === 'number' && (
+              <Input
+                id={fieldId}
+                type="number"
+                value={typeof value === 'number' ? value : ''}
+                min={schema.min}
+                max={schema.max}
+                step={schema.step}
+                aria-describedby={descriptionId}
+                onChange={handleNumberChange}
+              />
+            )}
+            {schema.control === 'boolean' && (
+              <div className={styles.switchRow}>
+                <Switch
+                  id={fieldId}
+                  checked={Boolean(value)}
+                  aria-describedby={descriptionId}
+                  onCheckedChange={(checked: boolean) => onChange(schema.key, checked)}
+                />
+                <span className={styles.switchLabel}>{value ? 'Да' : 'Нет'}</span>
+              </div>
+            )}
+            {schema.control === 'select' && (() => {
+              const options = schema.options ?? []
+              const isDisabled = options.length === 0
+              const currentValue = typeof value === 'string' ? value : String(schema.defaultValue ?? '')
+
+              return (
+                <Select
+                  value={isDisabled ? '' : currentValue}
+                  onValueChange={(nextValue: string) => onChange(schema.key, nextValue)}
+                  disabled={isDisabled}
+                >
+                  <SelectTrigger id={fieldId} disabled={isDisabled} aria-describedby={descriptionId}>
+                    <SelectValue placeholder={isDisabled ? 'Нет доступных вариантов' : (schema.placeholder ?? 'Выберите значение')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {options.length > 0
+                      ? options.map(option => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))
+                      : (
+                          <SelectItem value="__empty" disabled>
+                            Нет вариантов
+                          </SelectItem>
+                        )}
+                  </SelectContent>
+                </Select>
+              )
+            })()}
+            {schema.control === 'group' && (
+              <div className={styles.fieldGroup}>
+                <Collapsible defaultOpen={false}>
+                  <CollapsibleTrigger asChild>
+                    <button
+                      type="button"
+                      className={styles.fieldGroupHeader}
+                    >
+                      <span className={styles.fieldGroupTitle}>{schema.label}</span>
+                      <ChevronDown className={styles.fieldGroupIcon} />
+                    </button>
+                  </CollapsibleTrigger>
+
+                  <CollapsibleContent className={styles.fieldGroupContent}>
+                    {(schema.fields ?? []).map(field => (
+                      <PropField
+                        key={`${schema.key}-${field.key}`}
+                        schema={field}
+                        value={value && typeof value === 'object' && !Array.isArray(value)
+                          ? (value as Record<string, unknown>)[field.key]
+                          : undefined}
+                        onChange={handleGroupChange}
+                        variables={variables}
+                        nestingLevel={nestingLevel + 1}
+                      />
+                    ))}
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+            )}
+            {schema.control === 'color' && (
+              <div className={styles.colorFields}>
+                {renderColorRow('light', 'Light', colorValue.light ?? '', nextValue => handleColorChange('light', nextValue))}
+                {renderColorRow('dark', 'Dark', colorValue.dark ?? '', nextValue => handleColorChange('dark', nextValue))}
+              </div>
+            )}
+            {schema.control === 'size' && (
+              <div className={styles.sizeFields}>
+                <Select value={sizeType} onValueChange={handleSizeTypeChange}>
+                  <SelectTrigger id={`${fieldId}-type`} aria-describedby={descriptionId}>
+                    <SelectValue placeholder="Выберите тип размера" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sizeOptions.map(option => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
-                    ))
-                  : (
-                      <SelectItem value="__empty" disabled>
-                        Нет вариантов
-                      </SelectItem>
-                    )}
-              </SelectContent>
-            </Select>
-          )
-        })()}
-        {schema.control === 'group' && (
-          <div className={styles.fieldGroup}>
-            <Collapsible defaultOpen={false}>
-              <CollapsibleTrigger asChild>
-                <button
-                  type="button"
-                  className={styles.fieldGroupHeader}
-                >
-                  <span className={styles.fieldGroupTitle}>{schema.label}</span>
-                  <ChevronDown className={styles.fieldGroupIcon} />
-                </button>
-              </CollapsibleTrigger>
-
-              <CollapsibleContent className={styles.fieldGroupContent}>
-                {(schema.fields ?? []).map(field => (
-                  <PropField
-                    key={`${schema.key}-${field.key}`}
-                    schema={field}
-                    value={value && typeof value === 'object' && !Array.isArray(value)
-                      ? (value as Record<string, unknown>)[field.key]
-                      : undefined}
-                    onChange={handleGroupChange}
+                    ))}
+                  </SelectContent>
+                </Select>
+                {sizeType === 'fixed' && (
+                  <Input
+                    id={`${fieldId}-value`}
+                    type="number"
+                    value={typeof sizeValue?.value === 'number' ? sizeValue.value : 0}
+                    aria-describedby={descriptionId}
+                    onChange={(event) => {
+                      const rawValue = event.target.value
+                      if (rawValue === '') {
+                        handleSizeFieldChange(undefined)
+                        return
+                      }
+                      const parsed = Number(rawValue)
+                      handleSizeFieldChange(Number.isFinite(parsed) ? parsed : undefined)
+                    }}
                   />
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
-          </div>
-        )}
-        {schema.control === 'color' && (
-          <div className={styles.colorFields}>
-            {renderColorRow('light', 'Light', colorValue.light ?? '', nextValue => handleColorChange('light', nextValue))}
-            {renderColorRow('dark', 'Dark', colorValue.dark ?? '', nextValue => handleColorChange('dark', nextValue))}
-          </div>
-        )}
-        {schema.control === 'size' && (
-          <div className={styles.sizeFields}>
-            <Select value={sizeType} onValueChange={handleSizeTypeChange}>
-              <SelectTrigger id={`${fieldId}-type`} aria-describedby={descriptionId}>
-                <SelectValue placeholder="Выберите тип размера" />
-              </SelectTrigger>
-              <SelectContent>
-                {sizeOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {sizeType === 'fixed' && (
-              <Input
-                id={`${fieldId}-value`}
-                type="number"
-                value={typeof sizeValue?.value === 'number' ? sizeValue.value : 0}
-                aria-describedby={descriptionId}
-                onChange={(event) => {
-                  const rawValue = event.target.value
-                  if (rawValue === '') {
-                    handleSizeFieldChange(undefined)
-                    return
-                  }
-                  const parsed = Number(rawValue)
-                  handleSizeFieldChange(Number.isFinite(parsed) ? parsed : undefined)
-                }}
-              />
+                )}
+                {sizeType !== 'fixed' && (
+                  <Input
+                    id={`${fieldId}-compression`}
+                    type="number"
+                    value={typeof sizeValue?.compression_priority === 'number' ? sizeValue.compression_priority : ''}
+                    placeholder="compression priority"
+                    aria-describedby={descriptionId}
+                    onChange={(event) => {
+                      const rawValue = event.target.value
+                      if (rawValue === '') {
+                        handleSizeFieldChange(undefined)
+                        return
+                      }
+                      const parsed = Number(rawValue)
+                      handleSizeFieldChange(Number.isFinite(parsed) ? parsed : undefined)
+                    }}
+                  />
+                )}
+              </div>
             )}
-            {sizeType !== 'fixed' && (
-              <Input
-                id={`${fieldId}-compression`}
-                type="number"
-                value={typeof sizeValue?.compression_priority === 'number' ? sizeValue.compression_priority : ''}
-                placeholder="compression priority"
-                aria-describedby={descriptionId}
-                onChange={(event) => {
-                  const rawValue = event.target.value
-                  if (rawValue === '') {
-                    handleSizeFieldChange(undefined)
-                    return
-                  }
-                  const parsed = Number(rawValue)
-                  handleSizeFieldChange(Number.isFinite(parsed) ? parsed : undefined)
-                }}
-              />
-            )}
-          </div>
-        )}
-        {schema.control === 'shadow' && (
-          <div className={styles.shadowFields}>
-            <div className={styles.shadowActions}>
-              <Button size="sm" variant="outline" onClick={handleShadowAdd}>
-                Добавить тень
-              </Button>
-            </div>
-            <div className={styles.shadowList}>
-              {shadowItems.map((item, index) => {
-                return (
-                  <div key={String(item._id)} className={styles.shadowItem}>
-                    <Collapsible defaultOpen={false}>
-                      <div className={styles.shadowHeader}>
-                        <CollapsibleTrigger asChild>
-                          <button type="button" className={styles.shadowTrigger}>
-                            <div className={styles.shadowTitle}>
-                              Тень
-                              {' '}
-                              {index + 1}
-                            </div>
-                            <ChevronDown className={styles.shadowChevron} />
-                          </button>
-                        </CollapsibleTrigger>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => handleShadowRemove(index)}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </div>
-                      <CollapsibleContent className={styles.shadowContent}>
-                        <div className={styles.shadowGrid}>
-                          <div className={styles.shadowField}>
-                            <Label className={styles.shadowLabel} htmlFor={`${fieldId}-mode-${index}`}>
-                              Режим
-                            </Label>
-                            <Select
-                              value={typeof item.mode === 'string' ? item.mode : 'outset'}
-                              onValueChange={(nextValue) => {
-                                handleShadowFieldChange(index, 'mode', nextValue)
-                              }}
-                            >
-                              <SelectTrigger id={`${fieldId}-mode-${index}`}>
-                                <SelectValue placeholder="Тип" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="outset">Outset</SelectItem>
-                                <SelectItem value="inset">Inset</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className={styles.shadowField}>
-                            <Label className={styles.shadowLabel} htmlFor={`${fieldId}-x-${index}`}>
-                              Смещение X
-                            </Label>
-                            <Input
-                              id={`${fieldId}-x-${index}`}
-                              type="number"
-                              value={typeof item.x === 'number' ? item.x : 0}
-                              onChange={(event) => {
-                                const parsed = Number(event.target.value)
-                                handleShadowFieldChange(index, 'x', Number.isFinite(parsed) ? parsed : 0)
-                              }}
-                            />
-                          </div>
-                          <div className={styles.shadowField}>
-                            <Label className={styles.shadowLabel} htmlFor={`${fieldId}-y-${index}`}>
-                              Смещение Y
-                            </Label>
-                            <Input
-                              id={`${fieldId}-y-${index}`}
-                              type="number"
-                              value={typeof item.y === 'number' ? item.y : 0}
-                              onChange={(event) => {
-                                const parsed = Number(event.target.value)
-                                handleShadowFieldChange(index, 'y', Number.isFinite(parsed) ? parsed : 0)
-                              }}
-                            />
-                          </div>
-                          <div className={styles.shadowField}>
-                            <Label className={styles.shadowLabel} htmlFor={`${fieldId}-blur-${index}`}>
-                              Размытие
-                            </Label>
-                            <Input
-                              id={`${fieldId}-blur-${index}`}
-                              type="number"
-                              value={typeof item.blur === 'number' ? item.blur : 0}
-                              onChange={(event) => {
-                                const parsed = Number(event.target.value)
-                                handleShadowFieldChange(index, 'blur', Number.isFinite(parsed) ? parsed : 0)
-                              }}
-                            />
-                          </div>
-                          <div className={styles.shadowField}>
-                            <Label className={styles.shadowLabel} htmlFor={`${fieldId}-spread-${index}`}>
-                              Рассеивание
-                            </Label>
-                            <Input
-                              id={`${fieldId}-spread-${index}`}
-                              type="number"
-                              value={typeof item.spread === 'number' ? item.spread : 0}
-                              onChange={(event) => {
-                                const parsed = Number(event.target.value)
-                                handleShadowFieldChange(index, 'spread', Number.isFinite(parsed) ? parsed : 0)
-                              }}
-                            />
-                          </div>
-                        </div>
-                        <div className={styles.shadowColorFields}>
-                          <div className={styles.shadowField}>
-                            <Label className={styles.shadowLabel}>Цвет light</Label>
-                            {renderColorRow(
-                              `shadow-${index}-light`,
-                              'Light',
-                              normalizeColorValue(item.color).light ?? '',
-                              nextValue => handleShadowColorChange(index, 'light', nextValue),
-                            )}
-                          </div>
-                          <div className={styles.shadowField}>
-                            <Label className={styles.shadowLabel}>Цвет dark</Label>
-                            {renderColorRow(
-                              `shadow-${index}-dark`,
-                              'Dark',
-                              normalizeColorValue(item.color).dark ?? '',
-                              nextValue => handleShadowColorChange(index, 'dark', nextValue),
-                            )}
-                          </div>
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  </div>
-                )
-              })}
-              {shadowItems.length === 0 && (
-                <div className={styles.inspectorHint}>
-                  Добавьте тень, чтобы настроить параметры.
+            {schema.control === 'shadow' && (
+              <div className={styles.shadowFields}>
+                <div className={styles.shadowActions}>
+                  <Button size="sm" variant="outline" onClick={handleShadowAdd}>
+                    Добавить тень
+                  </Button>
                 </div>
-              )}
-            </div>
+                <div className={styles.shadowList}>
+                  {shadowItems.map((item, index) => {
+                    return (
+                      <div key={String(item._id)} className={styles.shadowItem}>
+                        <Collapsible defaultOpen={false}>
+                          <div className={styles.shadowHeader}>
+                            <CollapsibleTrigger asChild>
+                              <button type="button" className={styles.shadowTrigger}>
+                                <div className={styles.shadowTitle}>
+                                  Тень
+                                  {' '}
+                                  {index + 1}
+                                </div>
+                                <ChevronDown className={styles.shadowChevron} />
+                              </button>
+                            </CollapsibleTrigger>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleShadowRemove(index)}
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          </div>
+                          <CollapsibleContent className={styles.shadowContent}>
+                            <div className={styles.shadowGrid}>
+                              <div className={styles.shadowField}>
+                                <Label className={styles.shadowLabel} htmlFor={`${fieldId}-mode-${index}`}>
+                                  Режим
+                                </Label>
+                                <Select
+                                  value={typeof item.mode === 'string' ? item.mode : 'outset'}
+                                  onValueChange={(nextValue) => {
+                                    handleShadowFieldChange(index, 'mode', nextValue)
+                                  }}
+                                >
+                                  <SelectTrigger id={`${fieldId}-mode-${index}`}>
+                                    <SelectValue placeholder="Тип" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="outset">Outset</SelectItem>
+                                    <SelectItem value="inset">Inset</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className={styles.shadowField}>
+                                <Label className={styles.shadowLabel} htmlFor={`${fieldId}-x-${index}`}>
+                                  Смещение X
+                                </Label>
+                                <Input
+                                  id={`${fieldId}-x-${index}`}
+                                  type="number"
+                                  value={typeof item.x === 'number' ? item.x : 0}
+                                  onChange={(event) => {
+                                    const parsed = Number(event.target.value)
+                                    handleShadowFieldChange(index, 'x', Number.isFinite(parsed) ? parsed : 0)
+                                  }}
+                                />
+                              </div>
+                              <div className={styles.shadowField}>
+                                <Label className={styles.shadowLabel} htmlFor={`${fieldId}-y-${index}`}>
+                                  Смещение Y
+                                </Label>
+                                <Input
+                                  id={`${fieldId}-y-${index}`}
+                                  type="number"
+                                  value={typeof item.y === 'number' ? item.y : 0}
+                                  onChange={(event) => {
+                                    const parsed = Number(event.target.value)
+                                    handleShadowFieldChange(index, 'y', Number.isFinite(parsed) ? parsed : 0)
+                                  }}
+                                />
+                              </div>
+                              <div className={styles.shadowField}>
+                                <Label className={styles.shadowLabel} htmlFor={`${fieldId}-blur-${index}`}>
+                                  Размытие
+                                </Label>
+                                <Input
+                                  id={`${fieldId}-blur-${index}`}
+                                  type="number"
+                                  value={typeof item.blur === 'number' ? item.blur : 0}
+                                  onChange={(event) => {
+                                    const parsed = Number(event.target.value)
+                                    handleShadowFieldChange(index, 'blur', Number.isFinite(parsed) ? parsed : 0)
+                                  }}
+                                />
+                              </div>
+                              <div className={styles.shadowField}>
+                                <Label className={styles.shadowLabel} htmlFor={`${fieldId}-spread-${index}`}>
+                                  Рассеивание
+                                </Label>
+                                <Input
+                                  id={`${fieldId}-spread-${index}`}
+                                  type="number"
+                                  value={typeof item.spread === 'number' ? item.spread : 0}
+                                  onChange={(event) => {
+                                    const parsed = Number(event.target.value)
+                                    handleShadowFieldChange(index, 'spread', Number.isFinite(parsed) ? parsed : 0)
+                                  }}
+                                />
+                              </div>
+                            </div>
+                            <div className={styles.shadowColorFields}>
+                              <div className={styles.shadowField}>
+                                <Label className={styles.shadowLabel}>Цвет light</Label>
+                                {renderColorRow(
+                                  `shadow-${index}-light`,
+                                  'Light',
+                                  normalizeColorValue(item.color).light ?? '',
+                                  nextValue => handleShadowColorChange(index, 'light', nextValue),
+                                )}
+                              </div>
+                              <div className={styles.shadowField}>
+                                <Label className={styles.shadowLabel}>Цвет dark</Label>
+                                {renderColorRow(
+                                  `shadow-${index}-dark`,
+                                  'Dark',
+                                  normalizeColorValue(item.color).dark ?? '',
+                                  nextValue => handleShadowColorChange(index, 'dark', nextValue),
+                                )}
+                              </div>
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </div>
+                    )
+                  })}
+                  {shadowItems.length === 0 && (
+                    <div className={styles.inspectorHint}>
+                      Добавьте тень, чтобы настроить параметры.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            {schema.control === 'json' && (
+              <Textarea
+                id={fieldId}
+                value={jsonText}
+                placeholder={schema.placeholder ?? 'Введите JSON'}
+                aria-describedby={descriptionId}
+                onChange={handleJsonChange}
+                className={styles.fieldJson}
+              />
+            )}
           </div>
-        )}
-        {schema.control === 'json' && (
-          <Textarea
-            id={fieldId}
-            value={jsonText}
-            placeholder={schema.placeholder ?? 'Введите JSON'}
-            aria-describedby={descriptionId}
-            onChange={handleJsonChange}
-            className={styles.fieldJson}
-          />
-        )}
-      </div>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   )
 }
