@@ -1,8 +1,10 @@
 import type { Var } from '@ok/bdui-renderer'
 import type { BuilderMode } from './types'
+import type { JsonValue } from '@/bdui/prerender'
 import type { BuilderEntry, BuilderNode } from '@/entities/builder'
 import { ActionsRegistry } from '@ok/bdui-renderer'
 import { useMemo } from 'react'
+import { prerenderContract } from '@/bdui/prerender'
 import { buildSerializedTree } from '@/entities/builder'
 import { componentsRegistry } from '@/renderer'
 
@@ -34,6 +36,14 @@ export interface BuilderSerializationParams {
    * Активное дерево
    */
   activeTree: BuilderNode
+  /**
+   * Server variables для prerender (preview только).
+   */
+  serverVars?: Record<string, JsonValue>
+  /**
+   * Server data (mock payload) для prerender.
+   */
+  serverData?: Record<string, JsonValue>
 }
 
 /**
@@ -46,6 +56,8 @@ export function useBuilderSerialization({
   // mode,
   activeTemplateName,
   activeTree,
+  serverVars = {},
+  serverData = {},
 }: BuilderSerializationParams) {
   const actionsRegistry = useMemo(() => new ActionsRegistry(), [])
 
@@ -72,13 +84,38 @@ export function useBuilderSerialization({
     return [{ id: `preview-${activeTemplateName}`, template_name: virtualTemplateKey }]
   }, [activeTemplateName, virtualTemplateKey])
 
+  // Применяем prerender для preview режима
+  const prerenderResult = useMemo(() => {
+    try {
+      return prerenderContract(
+        {
+          templates: serializedTree.templates as Record<string, any>,
+          entries: previewEntries as any[],
+        },
+        {
+          data: serverData,
+          vars: serverVars,
+          mode: 'preview',
+        },
+      )
+    }
+    catch (error) {
+      console.error('Prerender error:', error)
+      // Возвращаем оригинальные данные при ошибке
+      return {
+        templates: serializedTree.templates,
+        entries: previewEntries,
+      }
+    }
+  }, [serializedTree.templates, previewEntries, serverData, serverVars])
+
   const rendererProps = useMemo(() => ({
     componentsRegistry,
     actionsRegistry,
-    templates: serializedTree.templates,
-    entries: previewEntries,
+    templates: prerenderResult.templates,
+    entries: prerenderResult.entries,
     variables: serializedTree.variables,
-  }), [actionsRegistry, previewEntries, serializedTree])
+  }), [actionsRegistry, prerenderResult, serializedTree.variables])
 
   return {
     actionsRegistry,

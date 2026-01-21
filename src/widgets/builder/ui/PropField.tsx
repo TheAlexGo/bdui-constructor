@@ -398,7 +398,7 @@ export function PropField({ schema, value, onChange, variables = {}, nestingLeve
 
   return (
     <div className={styles.field} style={{ paddingLeft: nestingLevel > 0 ? `${nestingLevel * 16}px` : undefined }}>
-      <Collapsible defaultOpen={nestingLevel === 0}>
+      <Collapsible>
         <CollapsibleTrigger asChild>
           <button type="button" className={styles.propFieldTrigger}>
             <Label className={styles.propFieldLabel}>{schema.label}</Label>

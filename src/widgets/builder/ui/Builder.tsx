@@ -23,6 +23,8 @@ import { InspectorPanel } from './InspectorPanel'
 import { JsonPanel } from './JsonPanel'
 import { LoadDialog } from './LoadDialog'
 import { PreviewPanel } from './PreviewPanel'
+import { ServerDataPanel } from './ServerDataPanel'
+import { ServerVarsPanel } from './ServerVarsPanel'
 import { TemplatesPanel } from './TemplatesPanel'
 import { TreeExplorer } from './TreeExplorer'
 import { VariablesPanel } from './VariablesPanel'
@@ -48,6 +50,10 @@ function Builder() {
     setInspectorTarget,
     variables,
     setVariables,
+    serverVars,
+    setServerVars,
+    serverData,
+    setServerData,
     fallbackTemplateName,
     selectedEntryIndexSafe,
     selectedEntry,
@@ -112,6 +118,8 @@ function Builder() {
     mode,
     activeTemplateName,
     activeTree,
+    serverVars,
+    serverData,
   })
 
   const { copyError, handleCopyTree } = useClipboardJson()
@@ -133,7 +141,7 @@ function Builder() {
   const allowStructureEditing = true
 
   const handleModeChange = useCallback((value: string) => {
-    if (value !== 'template' && value !== 'entry' && value !== 'variables') {
+    if (value !== 'template' && value !== 'entry' && value !== 'variables' && value !== 'server') {
       return
     }
 
@@ -332,16 +340,10 @@ function Builder() {
 
     if (mode === 'entry' && entryIndex === selectedEntryIndexSafe && template) {
       resetEditContextStack('entries', nextEntry.template_name, `Entry ${entryIndex + 1}`)
-      setInspectorTarget('node')
+      // НЕ сбрасываем inspectorTarget - оставляем как есть
+      // Если был 'entry' - останется 'entry', если был 'node' - останется 'node'
     }
-  }, [
-    mode,
-    resetEditContextStack,
-    selectedEntryIndexSafe,
-    setEntries,
-    setInspectorTarget,
-    templates,
-  ])
+  }, [mode, resetEditContextStack, selectedEntryIndexSafe, setEntries, templates])
 
   const handleOpenLoad = useCallback(() => {
     setIsLoadOpen(true)
@@ -420,6 +422,7 @@ function Builder() {
                   <TabsTrigger value="template">Шаблоны</TabsTrigger>
                   <TabsTrigger value="entry">Entries</TabsTrigger>
                   <TabsTrigger value="variables">Переменные</TabsTrigger>
+                  <TabsTrigger value="server">Server (Preview)</TabsTrigger>
                 </TabsList>
                 <TabsContent value="template" className={styles.tabContent}>
                   <ResizablePanelGroup orientation="vertical">
@@ -498,6 +501,23 @@ function Builder() {
                     onRemove={handleRemoveVariable}
                   />
                 </TabsContent>
+                <TabsContent value="server" className={styles.tabContent}>
+                  <ResizablePanelGroup orientation="vertical">
+                    <ResizablePanel defaultSize={50} minSize={200}>
+                      <ServerVarsPanel
+                        serverVars={serverVars}
+                        onUpdate={setServerVars}
+                      />
+                    </ResizablePanel>
+                    <ResizableHandle withHandle className={classNames(styles.resizeHandle, styles.horizontal)} />
+                    <ResizablePanel defaultSize={50} minSize={200}>
+                      <ServerDataPanel
+                        serverData={serverData}
+                        onUpdate={setServerData}
+                      />
+                    </ResizablePanel>
+                  </ResizablePanelGroup>
+                </TabsContent>
               </Tabs>
             </aside>
           </ResizablePanel>
@@ -523,6 +543,9 @@ function Builder() {
                 target={inspectorTarget}
                 onUpdateTemplateRef={handleUpdateTemplateRef}
                 variables={variables}
+                serverData={serverData}
+                serverVars={serverVars}
+                allTemplates={templates}
               />
             </aside>
           </ResizablePanel>

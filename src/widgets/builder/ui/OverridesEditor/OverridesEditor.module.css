@@ -1,0 +1,301 @@
+.nodeItem {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.5);
+  margin-bottom: 4px;
+  overflow: hidden;
+}
+
+.nodeHeader {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 8px;
+  background: rgba(248, 250, 252, 0.8);
+}
+
+.collapseBtn, .menuBtn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+
+.nodeInfo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nodeKey {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.typeBadge {
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 0 4px;
+  height: 16px;
+}
+
+.nodeContent {
+  padding: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  background: white;
+}
+
+.staticValue {
+  margin-bottom: 8px;
+}
+
+.refEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.refInput {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.blockHint {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.5);
+  font-style: italic;
+  margin-bottom: 8px;
+}
+
+.addChildBtn {
+  width: 100%;
+  margin-top: 4px;
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  color: rgba(15, 23, 42, 0.6);
+  
+  &:hover {
+    background: rgba(241, 245, 249, 0.5);
+    color: rgba(15, 23, 42, 0.9);
+  }
+}
+
+.editorRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+/* Preset container */
+.presetContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px;
+}
+
+.presetSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fieldHint {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.5);
+  margin-top: 4px;
+}
+
+/* Autocomplete */
+.autocompleteButton {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.autocompleteContent {
+  width: 320px;
+}
+
+.selectedValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.placeholder {
+  color: rgba(15, 23, 42, 0.4);
+}
+
+.chevron {
+  opacity: 0.5;
+}
+
+.checkIcon {
+  margin-right: 8px;
+  width: 14px;
+  height: 14px;
+}
+
+.itemLabel {
+  flex: 1;
+}
+
+.itemBadge {
+  font-size: 10px;
+}
+
+.categoryBadge {
+  font-size: 10px;
+}
+
+/* Fields list */
+.fieldsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fieldItem {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 4px;
+  padding: 8px;
+  background: rgba(248, 250, 252, 0.5);
+}
+
+.fieldHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fieldKey {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fieldActions {
+  display: flex;
+  gap: 4px;
+}
+
+.fieldEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.fieldRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* JSON preview */
+.jsonPreview {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  background: rgba(241, 245, 249, 0.5);
+  resize: none;
+}
+
+.jsonInput {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+}
+
+/* Map cases */
+.mapCases {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.mapCase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: rgba(241, 245, 249, 0.5);
+  border-radius: 4px;
+}
+
+.caseKey {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(59, 130, 246, 1);
+}
+
+.caseArrow {
+  color: rgba(148, 163, 184, 0.6);
+}
+
+.caseValue {
+  flex: 1;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+}
+
+.addCaseForm {
+  display: flex;
+  gap: 4px;
+}
+
+.addCaseInput {
+  flex: 1;
+}
+
+/* Switch row */
+.switchRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Select item description */
+.selectItemDesc {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.5);
+  margin-top: 2px;
+}
+
+/* Override editor */
+.overrideEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.overrideHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.overrideTitle {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.presetSelector {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

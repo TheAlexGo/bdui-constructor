@@ -1,7 +1,8 @@
 import type { Var } from '@ok/bdui-renderer'
 import type { BuilderInspectorTarget, BuilderMode } from './types'
+import type { JsonValue } from '@/bdui/prerender'
 import type { BuilderEntry, BuilderNode } from '@/entities/builder'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createBuilderId, createDefaultTree } from '@/entities/builder'
 import { getBaseTemplateName, getFallbackTemplateName, getSelectedEntryIndexSafe } from '../lib/builderUtils'
 
@@ -22,6 +23,37 @@ export function useBuilderState() {
   const [mode, setMode] = useState<BuilderMode>('template')
   const [inspectorTarget, setInspectorTarget] = useState<BuilderInspectorTarget>('node')
   const [variables, setVariables] = useState<Record<string, Var>>({})
+
+  // Server variables для prerender (preview только)
+  const [serverVars, setServerVars] = useState<Record<string, JsonValue>>(() => {
+    try {
+      const stored = localStorage.getItem('bdui-constructor-server-vars')
+      return stored ? JSON.parse(stored) : {}
+    }
+    catch {
+      return {}
+    }
+  })
+
+  // Server data (mock payload) для prerender
+  const [serverData, setServerData] = useState<Record<string, JsonValue>>(() => {
+    try {
+      const stored = localStorage.getItem('bdui-constructor-server-data')
+      return stored ? JSON.parse(stored) : {}
+    }
+    catch {
+      return {}
+    }
+  })
+
+  // Сохраняем в localStorage при изменении
+  useEffect(() => {
+    localStorage.setItem('bdui-constructor-server-vars', JSON.stringify(serverVars))
+  }, [serverVars])
+
+  useEffect(() => {
+    localStorage.setItem('bdui-constructor-server-data', JSON.stringify(serverData))
+  }, [serverData])
 
   const fallbackTemplateName = useMemo(
     () => getFallbackTemplateName(templates),
@@ -68,6 +100,10 @@ export function useBuilderState() {
     setInspectorTarget,
     variables,
     setVariables,
+    serverVars,
+    setServerVars,
+    serverData,
+    setServerData,
     fallbackTemplateName,
     selectedEntryIndexSafe,
     selectedEntry,

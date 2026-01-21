@@ -1,5 +1,6 @@
 import type { Var } from '@ok/bdui-renderer'
 import type { BuilderMode } from '../model/types'
+import type { JsonValue } from '@/bdui/prerender'
 import type { BuilderEntry, BuilderNode } from '@/entities/builder'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -7,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator.tsx'
 import { builderComponentsByType, findNodeById, isTemplateRef, resolveBuilderPropKey } from '@/entities/builder'
 import styles from './Builder.module.css'
+import { EntryEditor } from './EntryEditor'
 import { PropField } from './PropField'
 
 interface InspectorPanelProps {
@@ -39,6 +41,10 @@ interface InspectorPanelProps {
    */
   templates: string[]
   /**
+   * Все шаблоны (для извлечения node IDs).
+   */
+  allTemplates?: Record<string, BuilderNode>
+  /**
    * Список запрещённых шаблонов для TemplateRef.
    */
   bannedTemplates: string[]
@@ -58,6 +64,14 @@ interface InspectorPanelProps {
    * Переменные, доступные в шаблонах.
    */
   variables?: Record<string, Var>
+  /**
+   * Server Data (mock payload).
+   */
+  serverData?: Record<string, JsonValue>
+  /**
+   * Server Vars.
+   */
+  serverVars?: Record<string, JsonValue>
 }
 
 /**
@@ -76,6 +90,9 @@ export function InspectorPanel({
   target,
   onUpdateTemplateRef,
   variables = {},
+  serverData = {},
+  serverVars = {},
+  allTemplates = {},
 }: InspectorPanelProps) {
   const isEntrySettings = mode === 'entry' && target === 'entry'
 
@@ -90,46 +107,21 @@ export function InspectorPanel({
       <Card className={`${styles.panel} ${styles.panelFill}`}>
         <CardHeader>
           <CardTitle>Настройки entry</CardTitle>
-          <CardDescription>Измените параметры выбранного entry.</CardDescription>
+          <CardDescription>Настройка entry с серверными директивами</CardDescription>
         </CardHeader>
         <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
-          <ScrollArea className={styles.panelScroll}>
+          <ScrollArea className="flex-1 min-h-0">
             {entry && entryIndex !== null
               ? (
-                  <div className={styles.propList}>
-                    <div className={styles.entriesField}>
-                      <div className={styles.entriesLabel}>
-                        Entry
-                        {' '}
-                        {entryIndex + 1}
-                      </div>
-                    </div>
-                    <div className={styles.entriesField}>
-                      <label className={styles.entriesLabel} htmlFor="entry-template">
-                        Шаблон
-                      </label>
-                      <Select
-                        value={entry.template_name}
-                        onValueChange={(value) => {
-                          onUpdateEntry(entryIndex, {
-                            ...entry,
-                            template_name: value,
-                          })
-                        }}
-                      >
-                        <SelectTrigger id="entry-template">
-                          <SelectValue placeholder="Выберите шаблон" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {allowedEntryTemplates.map(template => (
-                            <SelectItem key={template} value={template}>
-                              {template}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
+                  <EntryEditor
+                    entry={entry}
+                    entryIndex={entryIndex}
+                    templates={allowedEntryTemplates}
+                    onUpdate={onUpdateEntry}
+                    serverData={serverData}
+                    serverVars={serverVars}
+                    allTemplates={allTemplates}
+                  />
                 )
               : (
                   <div className={styles.inspectorHint}>
@@ -178,7 +170,7 @@ export function InspectorPanel({
           <CardDescription>Выберите шаблон и управляйте overrides инстанса.</CardDescription>
         </CardHeader>
         <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
-          <ScrollArea className={styles.panelScroll}>
+          <ScrollArea className="flex-1 min-h-0">
             <div className={styles.propList}>
               <div className={styles.entriesField}>
                 <label className={styles.entriesLabel} htmlFor="node-template">
@@ -226,7 +218,7 @@ export function InspectorPanel({
           <CardDescription>Для выбранного элемента нет описания в registry.</CardDescription>
         </CardHeader>
         <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
-          <ScrollArea className={styles.panelScroll}>
+          <ScrollArea className="flex-1 min-h-0">
             <div className={styles.inspectorHeader}>
               <div className={styles.inspectorTitle}>Неизвестный компонент</div>
               <div className={styles.inspectorSubtitle}>
@@ -247,7 +239,7 @@ export function InspectorPanel({
         <CardDescription>{meta.description}</CardDescription>
       </CardHeader>
       <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
-        <ScrollArea className={styles.panelScroll}>
+        <ScrollArea className="flex-1 min-h-0">
           <div className={styles.inspectorHeader}>
             <div className={styles.inspectorTitle}>{meta.title}</div>
             <div className={styles.inspectorSubtitle}>

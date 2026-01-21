@@ -25,21 +25,21 @@ function cleanValue(value: unknown): unknown {
   if (typeof value === 'object') {
     const obj = value as Record<string, unknown>
     const cleaned: Record<string, unknown> = {}
-    
+
     for (const [key, val] of Object.entries(obj)) {
       // Пропускаем служебные поля
       if (key === '_id') {
         continue
       }
-      
+
       // Если объект содержит только _id и value, извлекаем value
       if (Object.keys(obj).length === 2 && '_id' in obj && 'value' in obj) {
         return cleanValue(obj.value)
       }
-      
+
       cleaned[key] = cleanValue(val)
     }
-    
+
     return cleaned
   }
 
@@ -61,7 +61,7 @@ export function stripInternalFields(node: BuilderItem): BuilderTemplateNode | Bu
 
   const { id, type, items, collapsed, ...rest } = node
   const nextItems = items?.map(stripInternalFields)
-  
+
   // Очищаем все свойства от служебных полей
   const cleanedRest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(rest)) {

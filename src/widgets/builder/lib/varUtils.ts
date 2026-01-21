@@ -143,3 +143,19 @@ export function insertVarMarker(text: string, varName: string, position?: number
 
   return text.slice(0, position) + marker + text.slice(position)
 }
+
+export function formatValue(value: unknown): string {
+  if (value === null || value === undefined) {
+    return 'null'
+  }
+
+  if (typeof value === 'string') {
+    return `"${value}"`
+  }
+
+  if (typeof value === 'object') {
+    return JSON.stringify(value)
+  }
+
+  return String(value)
+}

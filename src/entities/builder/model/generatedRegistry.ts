@@ -85,7 +85,7 @@ export const builderComponentsRegistry: BuilderComponentMeta[] = [
       },
       {
         key: 'orientation',
-        label: 'Направление',
+        label: 'Orientation',
         description: 'Определяет направление, в котором будут располагаться дочерние элементы.',
         control: 'select',
         options: [
@@ -104,7 +104,7 @@ export const builderComponentsRegistry: BuilderComponentMeta[] = [
       },
       {
         key: 'spacing',
-        label: 'Отступ между элементами',
+        label: 'Spacing',
         description: 'Количество пикселей между дочерними блоками.',
         control: 'number',
         defaultValue: 16,

@@ -1,9 +1,9 @@
 import type { BuilderEntry, BuilderItem, BuilderNode } from '@/entities/builder'
 
 /**
- * Режим конструктора: редактирование шаблона, entry или переменных.
+ * Режим конструктора: редактирование шаблона, entry, переменных или server vars/data.
  */
-export type BuilderMode = 'template' | 'entry' | 'variables'
+export type BuilderMode = 'template' | 'entry' | 'variables' | 'server'
 
 /**
  * Цель инспектора: редактирование узла или entry.

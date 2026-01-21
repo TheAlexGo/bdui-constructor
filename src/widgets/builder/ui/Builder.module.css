@@ -194,11 +194,6 @@
   min-height: 0;
 }
 
-.panelScroll {
-  flex: 1;
-  min-height: 0;
-}
-
 .paletteItem {
   display: flex;
   align-items: center;
@@ -498,6 +493,143 @@
   min-height: 120px;
 }
 
+/* Entry Editor */
+.entryEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fieldActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fieldHint {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.6);
+  margin-top: 4px;
+}
+
+.overridesCount {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.7);
+  padding: 2px 6px;
+  background: rgba(224, 231, 255, 0.6);
+  border-radius: 999px;
+}
+
+.overridesEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(241, 245, 249, 0.5);
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.overridesActions {
+  display: flex;
+  gap: 8px;
+}
+
+.error {
+  color: rgb(220, 38, 38);
+  font-size: 12px;
+  padding: 8px;
+  background: rgba(254, 202, 202, 0.3);
+  border-radius: 6px;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+/* Server Variables Panel */
+.varActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.varEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(241, 245, 249, 0.6);
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  margin-bottom: 16px;
+}
+
+.varEditor h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.varEditorActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.varsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.varItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.varInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.varInfo strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.9);
+}
+
+.varInfo code {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.7);
+  background: rgba(241, 245, 249, 0.8);
+  padding: 2px 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.varType {
+  font-size: 10px;
+  color: rgba(15, 23, 42, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.varItemActions {
+  display: flex;
+  gap: 4px;
+}
+
 .fieldGroup {
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.25);
@@ -661,7 +793,7 @@
 .tabsList {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .entriesActions {
@@ -935,12 +1067,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.variablesList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .variableItem {

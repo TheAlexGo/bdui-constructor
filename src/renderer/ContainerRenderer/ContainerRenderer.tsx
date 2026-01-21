@@ -15,7 +15,6 @@ export interface ContainerNode extends Omit<LayoutProps, 'contentMode' | 'minWid
   content_mode?: LayoutProps['contentMode']
   /**
    * Определяет направление, в котором будут располагаться дочерние элементы.
-   * @label Направление
    * @default vertical
    * @control select
    * @option vertical | Вертикально | Элементы располагаются сверху вниз.
@@ -24,7 +23,6 @@ export interface ContainerNode extends Omit<LayoutProps, 'contentMode' | 'minWid
   orientation?: 'vertical' | 'horizontal'
   /**
    * Количество пикселей между дочерними блоками.
-   * @label Отступ между элементами
    * @default 16
    * @min 0
    * @step 1

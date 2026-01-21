@@ -162,9 +162,9 @@ export function TreeExplorer({
           </div>
         )}
       </CardHeader>
-      <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
-        <ScrollArea className={styles.treeScroll}>
-          <div className={styles.treeList}>
+      <CardContent className="flex flex-1 flex-col gap-3 min-h-0">
+        <ScrollArea className="flex-1 min-h-0">
+          <div className="flex flex-col gap-2.5">
             <SortableTree
               tree={convertItems(root)}
               collapsible
