@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { createBuilderId, createDefaultTree, sanitizeOverridesForTemplate } from '@/entities/builder'
@@ -412,19 +413,22 @@ function Builder() {
       <div className={styles.layout}>
         <ResizablePanelGroup orientation="horizontal" className={styles.mainPanels}>
           <ResizablePanel defaultSize={20} minSize={280}>
-            <aside className={styles.leftColumn}>
+            <aside className="h-full">
               <Tabs
                 value={mode}
                 onValueChange={handleModeChange}
-                className={styles.leftTabs}
+                className="flex flex-col h-full"
               >
-                <TabsList className={styles.tabsList}>
-                  <TabsTrigger value="template">Шаблоны</TabsTrigger>
-                  <TabsTrigger value="entry">Entries</TabsTrigger>
-                  <TabsTrigger value="variables">Переменные</TabsTrigger>
-                  <TabsTrigger value="server">Server (Preview)</TabsTrigger>
-                </TabsList>
-                <TabsContent value="template" className={styles.tabContent}>
+                <ScrollArea>
+                  <TabsList className="w-full">
+                    <TabsTrigger value="template" className="w-full">Шаблоны</TabsTrigger>
+                    <TabsTrigger value="entry" className="w-full">Entries</TabsTrigger>
+                    <TabsTrigger value="variables" className="w-full">Переменные</TabsTrigger>
+                    <TabsTrigger value="server" className="w-full">Server (Preview)</TabsTrigger>
+                  </TabsList>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+                <TabsContent value="template" className="flex-1">
                   <ResizablePanelGroup orientation="vertical">
                     <ResizablePanel defaultSize={35} minSize={180}>
                       <TemplatesPanel
@@ -458,7 +462,7 @@ function Builder() {
                     </ResizablePanel>
                   </ResizablePanelGroup>
                 </TabsContent>
-                <TabsContent value="entry" className={styles.tabContent}>
+                <TabsContent value="entry" className="flex-1">
                   <ResizablePanelGroup orientation="vertical">
                     <ResizablePanel defaultSize={35} minSize={180}>
                       <EntriesPanel
@@ -493,7 +497,7 @@ function Builder() {
                     </ResizablePanel>
                   </ResizablePanelGroup>
                 </TabsContent>
-                <TabsContent value="variables" className={styles.tabContent}>
+                <TabsContent value="variables" className="flex-1">
                   <VariablesPanel
                     variables={variables}
                     onAdd={handleAddVariable}
@@ -501,7 +505,7 @@ function Builder() {
                     onRemove={handleRemoveVariable}
                   />
                 </TabsContent>
-                <TabsContent value="server" className={styles.tabContent}>
+                <TabsContent value="server" className="flex-1">
                   <ResizablePanelGroup orientation="vertical">
                     <ResizablePanel defaultSize={50} minSize={200}>
                       <ServerVarsPanel

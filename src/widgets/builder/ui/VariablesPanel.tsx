@@ -1,9 +1,10 @@
 import type { Var } from '@ok/bdui-renderer'
-import { Plus } from 'lucide-react'
+import { CircleQuestionMarkIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip.tsx'
 import { VariableList } from '@/widgets/builder/ui/VariableList.tsx'
 import styles from './Builder.module.css'
 
@@ -50,15 +51,33 @@ export function VariablesPanel({ variables, onAdd, onUpdate, onRemove }: Variabl
     <>
       <Card className={`${styles.panel} ${styles.panelFill}`}>
         <CardHeader>
-          <div className={styles.panelHeaderRow}>
-            <div>
+          <div className="flex justify-between items-center gap-3">
+            <div className="flex items-center gap-1">
               <CardTitle>Переменные</CardTitle>
-              <CardDescription>Управление клиентскими переменными для использования в шаблонах.</CardDescription>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon-sm">
+                    <CircleQuestionMarkIcon className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>
+                    Управление клиентскими переменными для использования в шаблонах.
+                  </p>
+                </TooltipContent>
+              </Tooltip>
             </div>
-            <Button size="sm" onClick={handleAddClick}>
-              <Plus className="size-4 mr-1" />
-              Добавить
-            </Button>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="icon-sm" onClick={handleAddClick}>
+                  <PlusIcon className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Добавить</p>
+              </TooltipContent>
+            </Tooltip>
           </div>
         </CardHeader>
         <CardContent className={`${styles.panelContent} ${styles.panelContentFill}`}>
@@ -72,7 +91,6 @@ export function VariablesPanel({ variables, onAdd, onUpdate, onRemove }: Variabl
           />
         </CardContent>
       </Card>
-
     </>
   )
 }

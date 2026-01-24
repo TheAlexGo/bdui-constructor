@@ -34,6 +34,7 @@ export function ServerDataPanel({ serverData, onUpdate }: ServerDataPanelProps) 
             className="h-full"
             data={serverData}
             setData={(data: JsonData) => onUpdate(data as Record<string, JsonValue>)}
+            rootFontSize={13}
           />
           <ScrollBar orientation="vertical" />
         </ScrollArea>

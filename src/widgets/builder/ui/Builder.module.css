@@ -35,34 +35,6 @@
   min-height: 0;
 }
 
-.leftColumn {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  flex: 1 1 auto;
-  gap: 16px;
-  height: 100%;
-}
-
-.leftTabs {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-  gap: 12px;
-}
-
-.tabContent {
-  flex: 1;
-  min-height: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
 .entriesLayout {
   display: grid;
   grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
@@ -788,12 +760,6 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 8px;
-}
-
-.tabsList {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .entriesActions {
