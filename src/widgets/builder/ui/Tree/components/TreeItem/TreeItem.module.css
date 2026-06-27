@@ -1,0 +1,161 @@
+.Wrapper {
+  --padding-spacing: 0;
+
+  list-style: none;
+  box-sizing: border-box;
+  padding-left: var(--padding-spacing);
+
+  &.clone {
+    display: inline-block;
+    pointer-events: none;
+    padding: 0;
+    padding-left: 10px;
+    padding-top: 5px;
+
+    .TreeItem {
+      --vertical-padding: 5px;
+
+      padding-right: 24px;
+      border-radius: 4px;
+      box-shadow: 0px 15px 15px 0 rgba(34, 33, 81, 0.1);
+    }
+  }
+
+  &.ghost {
+    &.indicator {
+      opacity: 1;
+      position: relative;
+      z-index: 1;
+      margin-bottom: -1px;
+
+      .TreeItem {
+        position: relative;
+        padding: 0;
+        height: 8px;
+        border-color: #2389ff;
+        background-color: #56a1f8;
+
+        &:before {
+          position: absolute;
+          left: -8px;
+          top: -4px;
+          display: block;
+          content: '';
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+          border: 1px solid #2389ff;
+          background-color: #ffffff;
+        }
+
+        > * {
+          /* Items are hidden using height and opacity to retain focus */
+          opacity: 0;
+          height: 0;
+        }
+      }
+    }
+
+    &:not(.indicator) {
+      opacity: 0.5;
+    }
+
+    .TreeItem > * {
+      box-shadow: none;
+      background-color: transparent;
+    }
+  }
+}
+
+.TreeItem {
+  --vertical-padding: 6px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: var(--vertical-padding) 8px;
+  border-radius: 8px;
+  position: relative;
+  background: rgba(241, 245, 249, 0.8);
+  border: 1px solid transparent;
+  cursor: pointer;
+
+  &.selected {
+    background: rgba(224, 231, 255, 0.7);
+    border: 1px solid rgba(129, 140, 248, 0.6);
+  }
+}
+
+.Text {
+  flex-grow: 1;
+  padding-left: 0.35rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.Count {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: #2389ff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.disableInteraction {
+  pointer-events: none;
+}
+
+.disableSelection,
+.clone {
+  .Text,
+  .Count {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+.Collapse {
+  svg {
+    transition: transform 250ms ease;
+  }
+
+  &.collapsed svg {
+    transform: rotate(-90deg);
+  }
+}
+
+.treeRowInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.treeRowTitle {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.treeBadge {
+  margin-left: 6px;
+}
+
+.treeRowMeta {
+  font-size: 10px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.treeRowActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

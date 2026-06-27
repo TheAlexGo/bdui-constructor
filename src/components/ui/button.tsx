@@ -1,9 +1,59 @@
+/* eslint-disable react-refresh/only-export-components */
 import type { VariantProps } from 'class-variance-authority'
 import { Slot } from '@radix-ui/react-slot'
 import { cva } from 'class-variance-authority'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+
+/**
+ * Пропсы UI-кнопки.
+ */
+export interface ButtonProps extends React.ComponentProps<'button'>, VariantProps<typeof buttonVariants> {
+  /**
+   * Определяет визуальный стиль кнопки.
+   * @label Вариант
+   * @default default
+   * @control select
+   * @option default | Основной | Стандартный стиль кнопки.
+   * @option secondary | Вторичный | Менее заметный стиль.
+   * @option outline | Обводка | Кнопка с контуром.
+   * @option ghost | Призрачный | Минималистичный стиль без фона.
+   * @option destructive | Опасный | Используется для критичных действий.
+   * @option link | Ссылка | Выглядит как ссылка.
+   */
+  variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link'
+  /**
+   * Определяет высоту и внутренние отступы кнопки.
+   * @label Размер
+   * @default default
+   * @control select
+   * @option default | Стандартный | Базовый размер.
+   * @option sm | Маленький | Компактный размер.
+   * @option lg | Большой | Увеличенный размер.
+   * @option icon | Иконка | Кнопка квадратной формы.
+   * @option icon-sm | Иконка S | Маленькая квадратная кнопка.
+   * @option icon-lg | Иконка L | Большая квадратная кнопка.
+   */
+  size?: 'default' | 'sm' | 'lg' | 'icon' | 'icon-sm' | 'icon-lg'
+  /**
+   * HTML-тип кнопки для форм.
+   * @label Тип
+   * @default button
+   * @control select
+   * @option button | Button | Обычная кнопка без отправки формы.
+   * @option submit | Submit | Отправка формы.
+   * @option reset | Reset | Сброс значений формы.
+   */
+  type?: 'button' | 'submit' | 'reset'
+  /**
+   * Блокирует взаимодействие с кнопкой.
+   * @label Отключена
+   * @default false
+   */
+  disabled?: boolean
+  asChild?: boolean
+}
 
 const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*=\'size-\'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
@@ -41,12 +91,10 @@ function Button({
   className,
   variant = 'default',
   size = 'default',
+  type = 'button',
   asChild = false,
   ...props
-}: React.ComponentProps<'button'>
-  & VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }) {
+}: ButtonProps) {
   const Comp = asChild ? Slot : 'button'
 
   return (
@@ -55,6 +103,7 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      type={type}
       {...props}
     />
   )

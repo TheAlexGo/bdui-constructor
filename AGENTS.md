@@ -20,7 +20,7 @@
 - Decompose all functionality as much as possible. Create simple and reusable components based on the single responsibility principle.
 - Use the FSD approach. Don't put everything in one file; create folders and files if necessary. The file structure should be clear and understandable.
 - Don't use React's namespace. No dotted references. If you need something from React, import it.
-- All styles must be declared in the `.module.css`. No inline styles where they are absolutely necessary.
+- All styles must be declared as tailwind selectors or in the `.module.css` file. Inline styles are not allowed where they are absolutely necessary.
 - Document everything you can in Russian. Every interface field and every method should be described in detail to avoid unnecessary questions.
 
 ## Testing Guidelines

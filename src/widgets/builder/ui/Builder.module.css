@@ -1,0 +1,1156 @@
+.page {
+  height: 100vh;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at top, rgba(224, 242, 254, 0.55), transparent 45%),
+    linear-gradient(135deg, rgba(254, 242, 242, 0.45), rgba(240, 253, 250, 0.5));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: rgba(15, 23, 42, 0.7);
+  font-size: 14px;
+}
+
+.layout {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+.entriesLayout {
+  display: grid;
+  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  height: 100%;
+}
+
+.mainPanels {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.resizablePanel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  height: 100%;
+}
+
+.resizeHandle {
+  width: 10px;
+  background: transparent;
+  height: 100%;
+
+  &.horizontal {
+    width: 100%;
+    height: 10px;
+
+    & > div {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+.resizeHandle > div {
+  border-color: rgba(148, 163, 184, 0.6);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.rightColumn {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 0 0 auto;
+  height: 100%;
+}
+
+.jsonSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panelFill {
+  height: 100%;
+  min-height: 0;
+}
+
+.treePanel {
+  min-height: 0;
+  height: 100%;
+}
+
+.entriesPanel {
+  min-height: 0;
+  height: 100%;
+}
+
+.panelHeader {
+  gap: 8px;
+}
+
+.panelHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panelHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.templateRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.templateSelect {
+  flex: 1;
+  min-width: 0;
+}
+
+.templateForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.templateLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panelContent {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.panelContentFill {
+  flex: 1;
+  min-height: 0;
+}
+
+.paletteItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.paletteText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.paletteTitle {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.paletteDescription {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.paletteSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.paletteSheetHeader {
+  padding-bottom: 4px;
+}
+
+.paletteSearch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paletteSearchLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.paletteScroll {
+  flex: 1;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 8px;
+  background: rgba(248, 250, 252, 0.7);
+}
+
+.paletteGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paletteEmpty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.templateSelectList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.templateSelectItem {
+  justify-content: flex-start;
+}
+
+.templateSelectEmpty {
+  padding: 8px 4px;
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.breadcrumbsRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.breadcrumbsBack {
+  border: none;
+  background: rgba(226, 232, 240, 0.9);
+  color: rgba(15, 23, 42, 0.8);
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.breadcrumbs {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.previewPanel {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.previewContent {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.previewFrame {
+  border-radius: 12px;
+  border: 1px dashed rgba(148, 163, 184, 0.6);
+  padding: 16px;
+  min-height: 0;
+  background: rgba(255, 255, 255, 0.9);
+  overflow: auto;
+  flex: 1;
+}
+
+.treeScroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.treeList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.treeNode {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(241, 245, 249, 0.8);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.treeRowSelected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(224, 231, 255, 0.7);
+  border: 1px solid rgba(129, 140, 248, 0.6);
+  cursor: pointer;
+}
+
+.treeRowInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.treeRowTitle {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.treeRowMeta {
+  font-size: 10px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.treeActions {
+  display: flex;
+  gap: 4px;
+}
+
+.treeActionIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.treeChildren {
+  padding-left: 16px;
+  border-left: 1px dashed rgba(148, 163, 184, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspectorHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inspectorTitle {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.inspectorSubtitle {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.propList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.inspectorHint {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+  padding: 8px 0 0;
+}
+
+.inspectorTab {
+  margin-top: 12px;
+}
+
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fieldHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fieldDescription {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+  margin: 0;
+}
+
+.fieldControl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.switchLabel {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.7);
+}
+
+.jsonActions {
+  display: flex;
+  gap: 8px;
+}
+
+.jsonTextarea {
+  min-height: 0;
+  flex: 1;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  resize: none;
+}
+
+.fieldJson {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  min-height: 120px;
+}
+
+/* Entry Editor */
+.entryEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fieldActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fieldHint {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.6);
+  margin-top: 4px;
+}
+
+.overridesCount {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.7);
+  padding: 2px 6px;
+  background: rgba(224, 231, 255, 0.6);
+  border-radius: 999px;
+}
+
+.overridesEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(241, 245, 249, 0.5);
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.overridesActions {
+  display: flex;
+  gap: 8px;
+}
+
+.error {
+  color: rgb(220, 38, 38);
+  font-size: 12px;
+  padding: 8px;
+  background: rgba(254, 202, 202, 0.3);
+  border-radius: 6px;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+/* Server Variables Panel */
+.varActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.varEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(241, 245, 249, 0.6);
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  margin-bottom: 16px;
+}
+
+.varEditor h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.varEditorActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.varsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.varItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.varInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.varInfo strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.9);
+}
+
+.varInfo code {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.7);
+  background: rgba(241, 245, 249, 0.8);
+  padding: 2px 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.varType {
+  font-size: 10px;
+  color: rgba(15, 23, 42, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.varItemActions {
+  display: flex;
+  gap: 4px;
+}
+
+.fieldGroup {
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 12px;
+  background: rgba(248, 250, 252, 0.6);
+}
+
+.fieldGroupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.fieldGroupTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.85);
+}
+
+.fieldGroupIcon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+[data-state='open'] .fieldGroupIcon {
+  transform: rotate(180deg);
+}
+
+.fieldGroupContent {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.colorFields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.colorRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.colorPicker {
+  padding: 0;
+  height: 34px;
+  width: 44px;
+}
+
+.colorText {
+  min-width: 0;
+}
+
+.sizeFields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shadowFields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shadowActions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.shadowList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shadowItem {
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 12px;
+  background: rgba(248, 250, 252, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shadowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shadowTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.shadowChevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+.shadowItem [data-state='open'] .shadowChevron {
+  transform: rotate(180deg);
+}
+
+.shadowContent {
+  margin-top: 10px;
+}
+
+.shadowField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shadowLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shadowTitle {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shadowGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shadowColorFields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.entriesActions {
+  display: flex;
+  gap: 8px;
+}
+
+.entriesList {
+  height: 100%;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(248, 250, 252, 0.7);
+}
+
+.entriesScroll {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.entriesListInner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.entryItem {
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.entryItemActive {
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid rgba(129, 140, 248, 0.6);
+  padding: 8px 10px;
+  background: rgba(224, 231, 255, 0.7);
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.entryItem:active,
+.entryItemActive:active {
+  cursor: grabbing;
+}
+
+.entryTitle {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.entryContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.entryMeta {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.entriesField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.entriesLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.entriesHint {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.entriesEmpty {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+  padding: 12px;
+}
+
+.loadTextarea {
+  min-height: 180px;
+}
+
+.fileInputBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fileName {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.6);
+  margin: 0;
+}
+
+.errorText {
+  color: #b91c1c;
+  font-size: 12px;
+  margin: 0;
+}
+
+.varModeRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(241, 245, 249, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.varModeLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.85);
+}
+
+.interpolationEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.varButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.varButtonsLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.7);
+}
+
+.varButtonsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.varButton {
+  font-size: 11px;
+  padding: 4px 8px;
+  height: auto;
+}
+
+.varRuleEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mapList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mapEntry {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: start;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.mapKey {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mapValue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mapRemove {
+  margin-top: 20px;
+}
+
+.fieldByVarEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldByVarActions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.fieldByVarList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldByVarItem {
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 12px;
+  background: rgba(248, 250, 252, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fieldByVarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldByVarTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.fieldByVarTitle {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fieldByVarChevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+.fieldByVarItem [data-state='open'] .fieldByVarChevron {
+  transform: rotate(180deg);
+}
+
+.fieldByVarContent {
+  margin-top: 10px;
+}
+
+.variableEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.variableItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.variableInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.variableName {
+  font-weight: 600;
+  font-size: 13px;
+  color: rgba(15, 23, 42, 0.9);
+}
+
+.variableMeta {
+  font-size: 11px;
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.variableValue {
+  font-family: 'Courier New', Courier, monospace;
+  color: rgba(15, 23, 42, 0.8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.variableActions {
+  display: flex;
+  gap: 4px;
+}
+
+.varRuleTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  flex: 1;
+}
+
+.varRuleLabel {
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.varRuleChevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+[data-state='open'] .varRuleChevron {
+  transform: rotate(180deg);
+}
+
+.propFieldTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.propFieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 1;
+}
+
+.propFieldChevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.propFieldTrigger [data-state='open'] .propFieldChevron,
+[data-state='open'] .propFieldChevron {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 1200px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .mainPanels {
+    min-height: 0;
+  }
+
+  .resizeHandle {
+    display: none;
+  }
+}
