@@ -111,9 +111,13 @@ export function ServerVarsPanel({ serverVars, onUpdate }: ServerVarsPanelProps) 
   )
 }
 
-function detectType(value: JsonValue): VarType {
+function detectType(_v: JsonValue): VarType {
+  const value = JSON.parse(JSON.stringify(_v))
   if (value === null) {
     return 'null'
+  }
+  if (Array.isArray(value)) {
+    return 'array'
   }
   if (typeof value === 'boolean') {
     return 'boolean'
@@ -123,9 +127,6 @@ function detectType(value: JsonValue): VarType {
   }
   if (typeof value === 'string') {
     return 'string'
-  }
-  if (Array.isArray(value)) {
-    return 'array'
   }
   return 'object'
 }
